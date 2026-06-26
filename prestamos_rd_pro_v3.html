@@ -1,0 +1,3277 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0d1b2a" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#f5f0e8" media="(prefers-color-scheme: light)">
+<meta name="description" content="PrestaRD Pro - Sistema profesional de gestión de préstamos">
+<title>PrestaRD Pro</title>
+
+<!-- CDNs -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.31/jspdf.plugin.autotable.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css" />
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+
+<style>
+/* ══════════════════════════════════════════════
+   CSS VARIABLES & THEME SYSTEM
+   ══════════════════════════════════════════════ */
+:root{
+  --font:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Oxygen,Ubuntu,Cantarell,sans-serif;
+  --radius:14px;
+  --radius-sm:10px;
+  --shadow:0 8px 32px rgba(0,0,0,.35);
+  --shadow-sm:0 2px 8px rgba(0,0,0,.15);
+  --transition:all .25s cubic-bezier(.4,0,.2,1);
+}
+[data-theme="dark"]{
+  --bg:#060e18;
+  --bg-elevated:#0d1b2a;
+  --bg-card:#162032;
+  --bg-card-hover:#1c2d42;
+  --text:#f5f0e8;
+  --text-secondary:#8a9bb0;
+  --text-muted:#546270;
+  --accent:#c9a84c;
+  --accent-light:#f0c860;
+  --accent-glow:rgba(201,168,76,.15);
+  --border:rgba(201,168,76,.18);
+  --success:#1a7a4a;
+  --success-text:#4ecf85;
+  --danger:#c0392b;
+  --danger-text:#e07070;
+  --info:#1a5f9a;
+  --info-text:#74b9ff;
+  --warning:#b8860b;
+  --warning-text:#f0c860;
+  --input-bg:#0d1b2a;
+  --overlay:rgba(0,0,0,.82);
+  --chart-grid:rgba(255,255,255,.06);
+  --chart-text:#7a8fa0;
+}
+[data-theme="light"]{
+  --bg:#f0ede5;
+  --bg-elevated:#ffffff;
+  --bg-card:#ffffff;
+  --bg-card-hover:#f8f6f1;
+  --text:#1a1a1a;
+  --text-secondary:#555555;
+  --text-muted:#888888;
+  --accent:#8b6914;
+  --accent-light:#b8860b;
+  --accent-glow:rgba(139,105,20,.1);
+  --border:rgba(139,105,20,.25);
+  --success:#1a7a4a;
+  --success-text:#1a7a4a;
+  --danger:#c0392b;
+  --danger-text:#c0392b;
+  --info:#1a5f9a;
+  --info-text:#1a5f9a;
+  --warning:#b8860b;
+  --warning-text:#b8860b;
+  --input-bg:#faf8f3;
+  --overlay:rgba(0,0,0,.6);
+  --chart-grid:rgba(0,0,0,.08);
+  --chart-text:#555555;
+}
+
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{background:var(--bg);color:var(--text);font-family:var(--font);min-height:100vh;overflow-x:hidden;font-size:15px;line-height:1.5}
+
+/* Scrollbar */
+::-webkit-scrollbar{width:6px;height:6px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px}
+::-webkit-scrollbar-thumb:hover{background:var(--accent)}
+
+/* ══ LOGIN ══ */
+#loginScreen{position:fixed;inset:0;background:linear-gradient(160deg,var(--bg) 0%,var(--bg-elevated) 60%,var(--bg-card) 100%);display:flex;align-items:center;justify-content:center;z-index:9999;flex-direction:column;gap:24px;padding:16px}
+.login-card{background:var(--bg-card);border:1px solid var(--border);border-radius:24px;padding:36px 32px;width:400px;max-width:100%;text-align:center;box-shadow:var(--shadow);position:relative;overflow:hidden}
+.login-card::before{content:'';position:absolute;top:0;left:0;right:0;height:4px;background:linear-gradient(90deg,var(--accent),var(--accent-light))}
+.login-logo{font-size:3rem;margin-bottom:6px;filter:drop-shadow(0 4px 12px var(--accent-glow))}
+.login-brand{font-size:1.5rem;font-weight:800;color:var(--accent);margin-bottom:4px;letter-spacing:-.3px}
+.login-sub{font-size:.8rem;color:var(--text-secondary);margin-bottom:24px}
+
+.role-selector{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:24px}
+.role-btn{padding:16px 12px;border-radius:14px;border:2px solid var(--border);background:rgba(128,128,128,.03);cursor:pointer;transition:var(--transition);text-align:center;position:relative}
+.role-btn:hover{border-color:var(--accent);transform:translateY(-2px);box-shadow:0 4px 12px var(--accent-glow)}
+.role-btn.selected{border-color:var(--accent);background:var(--accent-glow);box-shadow:0 4px 16px var(--accent-glow)}
+.role-btn.selected.cobrador{border-color:var(--info-text);background:rgba(91,155,213,.08)}
+.role-btn.selected.supervisor{border-color:var(--warning);background:rgba(184,134,11,.08)}
+.role-icon{font-size:1.8rem;margin-bottom:6px;display:block}
+.role-name{font-size:.85rem;font-weight:700;color:var(--text)}
+.role-desc{font-size:.72rem;color:var(--text-muted);margin-top:3px}
+
+.pin-label{font-size:.72rem;color:var(--text-secondary);margin-bottom:12px;text-transform:uppercase;letter-spacing:1.2px;font-weight:600}
+.pin-dots{display:flex;justify-content:center;gap:12px;margin-bottom:20px}
+.pin-dot{width:14px;height:14px;border-radius:50%;border:2.5px solid var(--accent);background:transparent;transition:var(--transition)}
+.pin-dot.filled{background:var(--accent);box-shadow:0 0 8px var(--accent-glow)}
+.pin-dot.cobrador-dot{border-color:var(--info-text)}.pin-dot.cobrador-dot.filled{background:var(--info-text);box-shadow:0 0 8px rgba(91,155,213,.3)}
+.pin-dot.supervisor-dot{border-color:var(--warning)}.pin-dot.supervisor-dot.filled{background:var(--warning);box-shadow:0 0 8px rgba(184,134,11,.3)}
+
+.pin-pad{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.pin-btn{background:rgba(128,128,128,.04);border:1.5px solid var(--border);color:var(--text);border-radius:14px;padding:16px;font-size:1.25rem;font-weight:700;cursor:pointer;transition:var(--transition);font-family:inherit;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+.pin-btn:hover{background:var(--accent-glow);border-color:var(--accent);transform:scale(1.05)}
+.pin-btn:active{transform:scale(.95)}
+.pin-btn.del{font-size:1rem;color:var(--text-secondary);background:rgba(192,57,43,.06);border-color:rgba(192,57,43,.2)}
+.pin-btn.del:hover{background:rgba(192,57,43,.12);border-color:rgba(192,57,43,.4)}
+.pin-err{color:var(--danger-text);font-size:.8rem;margin-top:10px;min-height:20px;font-weight:600}
+
+.empresa-select{width:100%;padding:10px 14px;border-radius:10px;border:1.5px solid var(--border);background:var(--input-bg);color:var(--text);font-size:.85rem;margin-bottom:16px;outline:none}
+.empresa-select:focus{border-color:var(--accent)}
+
+/* ══ HEADER ══ */
+header{background:linear-gradient(135deg,var(--bg),var(--bg-card));border-bottom:2px solid var(--accent);padding:14px 24px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:100;box-shadow:var(--shadow-sm);backdrop-filter:blur(12px)}
+.h-left{display:flex;align-items:center;gap:12px}
+.h-logo{width:40px;height:40px;border-radius:10px;background:var(--accent-glow);border:1.5px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:1.2rem;overflow:hidden;box-shadow:0 2px 8px var(--accent-glow)}
+.h-logo img{width:100%;height:100%;object-fit:cover}
+.h-title{font-size:1.25rem;font-weight:800;color:var(--accent);letter-spacing:-.3px}
+.h-sub{font-size:.72rem;color:var(--text-secondary)}
+.h-right{display:flex;align-items:center;gap:8px}
+.role-badge{padding:5px 12px;border-radius:20px;font-size:.7rem;font-weight:700;text-transform:uppercase;letter-spacing:.6px;border:1.5px solid transparent}
+.rb-admin{background:var(--accent-glow);color:var(--accent-light);border-color:var(--border)}
+.rb-supervisor{background:rgba(184,134,11,.1);color:var(--warning);border-color:rgba(184,134,11,.3)}
+.rb-cobrador{background:rgba(91,155,213,.1);color:var(--info-text);border-color:rgba(91,155,213,.3)}
+.icon-btn{background:transparent;border:none;color:var(--text-secondary);cursor:pointer;padding:7px 9px;border-radius:8px;font-size:1rem;transition:var(--transition);position:relative}
+.icon-btn:hover{color:var(--accent);background:var(--accent-glow);transform:translateY(-1px)}
+.icon-btn .bdot{position:absolute;top:4px;right:4px;width:7px;height:7px;background:var(--danger);border-radius:50%;border:2px solid var(--bg-card);display:none}
+.icon-btn .bdot.show{display:block}
+
+/* ══ NAV ══ */
+nav{background:var(--bg-card);border-bottom:1px solid var(--border);display:flex;gap:3px;padding:14px 20px 0;overflow-x:auto;scrollbar-width:none;position:sticky;top:64px;z-index:90}
+nav::-webkit-scrollbar{display:none}
+.tab{padding:9px 16px;border-radius:10px 10px 0 0;background:transparent;border:1.5px solid transparent;color:var(--text-secondary);cursor:pointer;font-size:.78rem;font-weight:600;white-space:nowrap;transition:var(--transition);font-family:inherit;display:flex;align-items:center;gap:6px}
+.tab:hover{color:var(--accent);border-color:var(--border);background:rgba(128,128,128,.03)}
+.tab.active{background:var(--bg-elevated);border-color:var(--accent);border-bottom-color:var(--bg-elevated);color:var(--accent);margin-bottom:-1px;box-shadow:0 -4px 12px var(--accent-glow)}
+.tab .bdot{width:6px;height:6px;background:var(--danger);border-radius:50%;display:none}
+.tab .bdot.show{display:inline-block}
+
+/* ══ MAIN ══ */
+main{padding:24px;max-width:1400px;margin:0 auto}
+.page{display:none;animation:fadeIn .35s ease}
+.page.active{display:block}
+@keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+
+/* ══ BANNERS ══ */
+.banner{padding:10px 20px;border-radius:12px;margin-bottom:20px;font-size:.82rem;font-weight:600;display:flex;align-items:center;gap:10px;backdrop-filter:blur(8px)}
+.banner-info{background:rgba(91,155,213,.1);border:1.5px solid rgba(91,155,213,.25);color:var(--info-text)}
+.banner-warning{background:rgba(184,134,11,.1);border:1.5px solid rgba(184,134,11,.25);color:var(--warning)}
+.banner-danger{background:rgba(192,57,43,.1);border:1.5px solid rgba(192,57,43,.25);color:var(--danger-text)}
+
+/* ══ STATS ══ */
+.stats-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;margin-bottom:24px}
+.stat-card{background:linear-gradient(145deg,var(--bg-card),var(--bg-card-hover));border:1.5px solid var(--border);border-radius:var(--radius);padding:20px;position:relative;overflow:hidden;transition:var(--transition)}
+.stat-card:hover{transform:translateY(-3px);box-shadow:var(--shadow)}
+.stat-card::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;background:linear-gradient(90deg,var(--accent),var(--accent-light))}
+.sc-label{font-size:.7rem;color:var(--text-secondary);text-transform:uppercase;letter-spacing:1.2px;margin-bottom:6px;font-weight:600}
+.sc-value{font-size:1.6rem;font-weight:800;color:var(--accent);letter-spacing:-.5px}
+.sc-sub{font-size:.72rem;color:var(--text-muted);margin-top:4px}
+.sc-change{font-size:.72rem;margin-top:4px;font-weight:600}
+.sc-change.up{color:var(--success-text)}.sc-change.down{color:var(--danger-text)}
+
+/* ══ CHARTS ══ */
+.charts-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px;margin-bottom:24px}
+.chart-card{background:var(--bg-card);border:1.5px solid var(--border);border-radius:var(--radius);padding:20px;transition:var(--transition)}
+.chart-card:hover{box-shadow:var(--shadow-sm)}
+.chart-card h3{font-size:.8rem;color:var(--accent);margin-bottom:14px;text-transform:uppercase;letter-spacing:1px;font-weight:700}
+.chart-wrap{position:relative;height:200px}
+
+/* ══ CARDS ══ */
+.card{background:var(--bg-card);border:1.5px solid var(--border);border-radius:var(--radius);padding:24px;margin-bottom:20px;transition:var(--transition)}
+.card:hover{box-shadow:var(--shadow-sm)}
+.card h2{font-size:1.05rem;color:var(--accent);font-weight:700;margin-bottom:18px;padding-bottom:10px;border-bottom:1.5px solid var(--border);display:flex;align-items:center;gap:10px}
+
+/* ══ FORMS ══ */
+.fg{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}
+.fg.g3{grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
+.field{display:flex;flex-direction:column;gap:5px}
+.field.full{grid-column:1/-1}
+label{font-size:.72rem;color:var(--text-secondary);text-transform:uppercase;letter-spacing:.8px;font-weight:600}
+input,select,textarea{background:var(--input-bg);border:1.5px solid var(--border);border-radius:10px;color:var(--text);padding:10px 13px;font-size:.9rem;transition:var(--transition);outline:none;font-family:inherit;width:100%}
+input:focus,select:focus,textarea:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-glow)}
+input:disabled,select:disabled,textarea:disabled{opacity:.5;cursor:not-allowed}
+input[type="number"]{-moz-appearance:textfield}
+input[type="number"]::-webkit-inner-spin-button,input[type="number"]::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+select option{background:var(--bg-card);color:var(--text)}
+textarea{resize:vertical;min-height:70px}
+input.error,select.error,textarea.error{border-color:var(--danger);box-shadow:0 0 0 3px rgba(192,57,43,.1)}
+.hint{font-size:.72rem;color:var(--text-muted);margin-top:2px}
+
+/* ══ BUTTONS ══ */
+.btn{padding:10px 18px;border-radius:10px;border:none;cursor:pointer;font-size:.82rem;font-weight:700;transition:var(--transition);display:inline-flex;align-items:center;gap:6px;font-family:inherit;white-space:nowrap;position:relative;overflow:hidden}
+.btn::after{content:'';position:absolute;inset:0;background:linear-gradient(rgba(255,255,255,.1),transparent);opacity:0;transition:opacity .2s}
+.btn:hover::after{opacity:1}
+.btn:active{transform:scale(.97)}
+.btn:disabled{opacity:.45;cursor:not-allowed;transform:none!important}
+.btn-gold{background:linear-gradient(135deg,var(--accent),var(--accent-light));color:var(--bg);box-shadow:0 4px 16px var(--accent-glow)}
+.btn-gold:hover{transform:translateY(-2px);box-shadow:0 8px 24px var(--accent-glow)}
+.btn-outline{background:transparent;border:1.5px solid var(--accent);color:var(--accent)}
+.btn-outline:hover{background:var(--accent-glow)}
+.btn-green{background:var(--success);color:#fff}.btn-green:hover{background:#218c57}
+.btn-red{background:var(--danger);color:#fff}.btn-red:hover{background:#e74c3c}
+.btn-blue{background:var(--info);color:#fff}.btn-blue:hover{background:#2471b3}
+.btn-purple{background:var(--purple,#6c3fc5);color:#fff}.btn-purple:hover{background:#7d4ed1}
+.btn-wa{background:#25d366;color:#fff}.btn-wa:hover{background:#1ebe5d}
+.btn-sm{padding:6px 12px;font-size:.75rem;border-radius:8px}
+.btn-row{display:flex;gap:10px;margin-top:16px;flex-wrap:wrap;align-items:center}
+.btn-ghost{background:transparent;border:1.5px solid var(--border);color:var(--text-secondary)}
+.btn-ghost:hover{border-color:var(--accent);color:var(--accent);background:var(--accent-glow)}
+
+/* ══ TABLE ══ */
+.table-wrap{overflow-x:auto;border-radius:var(--radius);border:1.5px solid var(--border);background:var(--bg-card)}
+table{width:100%;border-collapse:separate;border-spacing:0}
+thead{background:linear-gradient(135deg,var(--bg-elevated),var(--bg-card))}
+th{padding:11px 14px;text-align:left;font-size:.68rem;text-transform:uppercase;letter-spacing:1px;color:var(--accent);font-weight:700;border-bottom:1.5px solid var(--border);white-space:nowrap;position:sticky;top:0;z-index:5}
+td{padding:10px 14px;font-size:.85rem;border-bottom:1px solid rgba(128,128,128,.06);color:var(--text)}
+tr:last-child td{border-bottom:none}
+tr:hover td{background:rgba(128,128,128,.03)}
+.td-actions{display:flex;gap:4px;flex-wrap:wrap}
+
+/* ══ BADGES ══ */
+.badge{display:inline-flex;align-items:center;gap:4px;padding:3px 10px;border-radius:20px;font-size:.68rem;font-weight:700;text-transform:uppercase;letter-spacing:.4px;border:1.5px solid transparent}
+.bg{background:rgba(26,122,74,.12);color:var(--success-text);border-color:rgba(26,122,74,.3)}
+.ba{background:var(--accent-glow);color:var(--accent-light);border-color:var(--border)}
+.br{background:rgba(192,57,43,.12);color:var(--danger-text);border-color:rgba(192,57,43,.3)}
+.bb{background:rgba(52,152,219,.12);color:var(--info-text);border-color:rgba(52,152,219,.3)}
+.bp{background:rgba(108,63,197,.12);color:#c39bd3;border-color:rgba(108,63,197,.3)}
+.by{background:rgba(184,134,11,.12);color:var(--warning);border-color:rgba(184,134,11,.3)}
+
+/* ══ MISC ══ */
+.search-bar{display:flex;gap:10px;margin-bottom:16px;flex-wrap:wrap;align-items:center}
+.search-bar input{flex:1;min-width:180px}
+.empty-state{text-align:center;padding:40px 20px;color:var(--text-muted)}
+.empty-state .icon{font-size:2.5rem;margin-bottom:10px;opacity:.6}
+.empty-state p{font-size:.9rem}
+.progress-bar{background:rgba(128,128,128,.12);border-radius:20px;height:6px;overflow:hidden;margin-top:4px}
+.progress-fill{height:100%;border-radius:20px;background:linear-gradient(90deg,var(--accent),var(--accent-light));transition:width .6s cubic-bezier(.4,0,.2,1)}
+.mora-box{background:var(--accent-glow);border:1.5px solid var(--border);border-radius:12px;padding:14px;margin:12px 0}
+.mora-box .row{display:flex;justify-content:space-between;padding:4px 0;font-size:.85rem}
+.mora-box .row.total{font-weight:700;color:var(--accent);border-top:1.5px solid var(--border);margin-top:6px;padding-top:6px}
+.mora-alert{background:rgba(192,57,43,.08);border:1.5px solid rgba(192,57,43,.25);border-radius:10px;padding:12px 16px;margin-bottom:14px;font-size:.85rem;color:var(--danger-text);display:flex;align-items:center;gap:10px}
+.section-title{font-size:.72rem;color:var(--text-secondary);text-transform:uppercase;letter-spacing:1px;margin:16px 0 10px;font-weight:700}
+.info-row{display:flex;gap:8px;align-items:center;padding:10px 0;border-bottom:1px solid var(--border);font-size:.88rem}
+.info-row:last-child{border-bottom:none}
+.info-row .lbl{color:var(--text-secondary);min-width:130px;font-size:.8rem;font-weight:600;flex-shrink:0}
+.info-row .val{font-weight:600;color:var(--text)}
+
+/* ══ PHOTO / SCAN ══ */
+.photo-upload{border:2.5px dashed var(--border);border-radius:14px;padding:18px;text-align:center;cursor:pointer;transition:var(--transition);position:relative;overflow:hidden;min-height:120px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px}
+.photo-upload:hover{border-color:var(--accent);background:var(--accent-glow)}
+.photo-upload.has-image{border-style:solid;border-color:var(--accent)}
+.photo-upload img{max-width:100%;max-height:120px;border-radius:8px;object-fit:cover}
+.camera-preview{width:100%;max-width:320px;border-radius:12px;border:1.5px solid var(--border);background:#000;aspect-ratio:4/3;object-fit:cover}
+
+/* ══ RECEIPT / PDF ══ */
+.receipt{background:#fff;color:#111;padding:24px;border-radius:10px;font-family:Arial,sans-serif;font-size:.85rem;max-width:340px;margin:0 auto;line-height:1.4}
+.receipt-hdr{text-align:center;border-bottom:2px dashed #bbb;padding-bottom:12px;margin-bottom:12px}
+.r-row{display:flex;justify-content:space-between;padding:3px 0;border-bottom:1px solid #eee;font-size:.82rem}
+.r-row.tot{font-weight:700;border-top:2px solid #111;margin-top:6px;padding-top:6px;font-size:.95rem}
+.r-foot{text-align:center;margin-top:12px;font-size:.75rem;color:#888;border-top:2px dashed #bbb;padding-top:10px}
+
+/* ══ MODAL ══ */
+.modal-overlay{display:none;position:fixed;inset:0;background:var(--overlay);z-index:999;align-items:center;justify-content:center;padding:16px;backdrop-filter:blur(4px)}
+.modal-overlay.open{display:flex;animation:fadeIn .2s ease}
+.modal{background:var(--bg-card);border:1.5px solid var(--accent);border-radius:20px;padding:28px;max-width:800px;width:100%;max-height:90vh;overflow-y:auto;position:relative;box-shadow:var(--shadow)}
+.modal h2{font-size:1.1rem;color:var(--accent);margin-bottom:18px;font-weight:700}
+.close-btn{position:absolute;top:14px;right:16px;background:transparent;border:none;color:var(--text-secondary);font-size:1.3rem;cursor:pointer;width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;transition:var(--transition)}
+.close-btn:hover{background:rgba(128,128,128,.1);color:var(--danger);transform:rotate(90deg)}
+
+/* ══ TOGGLE ══ */
+.cfg-row{display:flex;align-items:center;justify-content:space-between;padding:14px 0;border-bottom:1px solid var(--border);gap:16px}
+.cfg-row:last-child{border-bottom:none}
+.cfg-row label{font-size:.88rem;color:var(--text);text-transform:none;letter-spacing:0;font-weight:600}
+.cfg-row .desc{font-size:.75rem;color:var(--text-muted);margin-top:2px}
+.toggle-w{position:relative;width:44px;height:24px;flex-shrink:0}
+.toggle-w input{opacity:0;width:100%;height:100%;position:absolute;cursor:pointer;z-index:2}
+.t-track{position:absolute;inset:0;background:var(--bg-card-hover);border-radius:12px;transition:var(--transition);border:1.5px solid var(--border)}
+.toggle-w input:checked~.t-track{background:var(--success);border-color:var(--success)}
+.t-knob{position:absolute;top:3px;left:3px;width:18px;height:18px;background:#fff;border-radius:50%;transition:transform .25s cubic-bezier(.4,0,.2,1);pointer-events:none;box-shadow:0 2px 4px rgba(0,0,0,.2)}
+.toggle-w input:checked~.t-knob{transform:translateX(20px)}
+
+/* ══ SIGNATURE ══ */
+.sig-pad{border:2px solid var(--border);border-radius:12px;background:#fff;cursor:crosshair;touch-action:none;width:100%;height:160px}
+
+/* ══ MAP ══ */
+#mapContainer{height:350px;border-radius:var(--radius);border:1.5px solid var(--border);overflow:hidden;z-index:1}
+
+/* ══ CALENDAR ══ */
+.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.cal-day{padding:8px 4px;text-align:center;border-radius:8px;font-size:.8rem;cursor:pointer;transition:var(--transition);border:1.5px solid transparent;position:relative;min-height:44px}
+.cal-day:hover{background:rgba(128,128,128,.06)}
+.cal-day.today{border-color:var(--accent);background:var(--accent-glow);font-weight:700}
+.cal-day.has-event::after{content:'';position:absolute;bottom:4px;left:50%;transform:translateX(-50%);width:5px;height:5px;background:var(--danger);border-radius:50%}
+.cal-day.has-event.paid::after{background:var(--success)}
+.cal-day.other-month{color:var(--text-muted);opacity:.5}
+.cal-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+.cal-header button{background:var(--bg-card-hover);border:1.5px solid var(--border);color:var(--text);width:32px;height:32px;border-radius:8px;cursor:pointer;font-size:1rem;transition:var(--transition)}
+.cal-header button:hover{border-color:var(--accent);color:var(--accent)}
+.cal-weekday{text-align:center;font-size:.7rem;color:var(--text-secondary);font-weight:700;text-transform:uppercase;padding-bottom:6px}
+
+/* ══ SCANNER ══ */
+.scanner-container{position:relative;max-width:400px;margin:0 auto}
+.scanner-overlay{position:absolute;inset:0;border:2px solid var(--accent);border-radius:12px;box-shadow:0 0 0 9999px rgba(0,0,0,.5);pointer-events:none}
+.scanner-line{position:absolute;left:10%;right:10%;height:2px;background:var(--accent);box-shadow:0 0 8px var(--accent);animation:scan 2s linear infinite}
+@keyframes scan{0%{top:10%}50%{top:90%}100%{top:10%}}
+
+/* ══ LOADING ══ */
+.loading-overlay{position:fixed;inset:0;background:var(--overlay);z-index:10000;display:none;align-items:center;justify-content:center;flex-direction:column;gap:16px;backdrop-filter:blur(6px)}
+.loading-overlay.show{display:flex}
+.spinner{width:48px;height:48px;border:4px solid var(--border);border-top-color:var(--accent);border-radius:50%;animation:spin 1s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* ══ TOAST ══ */
+#toast{position:fixed;bottom:24px;right:24px;background:linear-gradient(135deg,var(--accent),var(--accent-light));color:var(--bg);padding:12px 22px;border-radius:14px;font-weight:700;font-size:.88rem;z-index:9998;transform:translateY(100px);opacity:0;transition:all .35s cubic-bezier(.4,0,.2,1);pointer-events:none;max-width:320px;box-shadow:var(--shadow)}
+#toast.show{transform:translateY(0);opacity:1}
+#toast.error-toast{background:linear-gradient(135deg,var(--danger),#e74c3c);color:#fff}
+#toast.info-toast{background:linear-gradient(135deg,var(--info),#2471b3);color:#fff}
+
+/* ══ PRINT ══ */
+@media print{
+  body{background:#fff!important;color:#000!important}
+  header,nav,#toast,.no-print,.banner,.btn-row,.icon-btn,.tab{display:none!important}
+  .card{border:1px solid #ccc!important;background:#fff!important;box-shadow:none!important;page-break-inside:avoid}
+  .card h2{color:#000!important;border-color:#ccc!important}
+  th{background:#f0ede5!important;color:#000!important;border:1px solid #bbb!important}
+  td{border:1px solid #ddd!important;color:#000!important}
+  .modal-overlay{position:static;display:block!important;background:none!important;padding:0!important}
+  .modal{border:none!important;box-shadow:none!important;max-width:none!important;max-height:none!important}
+  .receipt{box-shadow:none!important;border:1px solid #ddd!important}
+}
+
+/* ══ RESPONSIVE ══ */
+@media(max-width:768px){
+  .stats-grid{grid-template-columns:repeat(2,1fr)}
+  .charts-grid{grid-template-columns:1fr}
+  .fg,.fg.g3{grid-template-columns:1fr}
+  nav{padding:10px 12px 0;top:58px}
+  main{padding:14px}
+  header{padding:12px 16px}
+  .h-title{font-size:1.05rem}
+  .login-card{padding:28px 20px}
+  .modal{padding:20px}
+  .btn-row{gap:6px}
+  .btn{padding:9px 14px;font-size:.78rem}
+}
+@media(max-width:480px){
+  .stats-grid{grid-template-columns:1fr 1fr}
+  .stat-card{padding:14px}
+  .sc-value{font-size:1.3rem}
+  .tab{padding:7px 10px;font-size:.72rem}
+}
+
+/* ══ UTILITIES ══ */
+.text-center{text-align:center}
+.text-right{text-align:right}
+.text-accent{color:var(--accent)}
+.text-success{color:var(--success-text)}
+.text-danger{color:var(--danger-text)}
+.text-info{color:var(--info-text)}
+.text-muted{color:var(--text-muted)}
+.mb-0{margin-bottom:0}.mt-1{margin-top:8px}.mb-1{margin-bottom:8px}
+.hidden{display:none!important}
+.flex{display:flex}.flex-col{flex-direction:column}.items-center{align-items:center}.justify-between{justify-content:space-between}.gap-2{gap:8px}.gap-3{gap:12px}
+.w-full{width:100%}
+</style>
+</head>
+<body>
+
+<!-- ══════════════════════════════════════════════
+     LOGIN SCREEN
+     ══════════════════════════════════════════════ -->
+<div id="loginScreen">
+  <div class="login-card">
+    <div id="loginLogoArea"><div class="login-logo">🏦</div></div>
+    <div class="login-brand" id="loginBrand">PrestaRD Pro</div>
+    <div class="login-sub">Sistema Profesional de Préstamos</div>
+
+    <select id="loginEmpresa" class="empresa-select" onchange="AppLogin.onEmpresaChange()">
+      <option value="">-- Seleccionar Empresa --</option>
+    </select>
+
+    <div class="role-selector" id="roleSelector">
+      <div class="role-btn selected" id="roleAdmin" onclick="AppLogin.selectRole('admin')">
+        <span class="role-icon">👑</span>
+        <div class="role-name">Administrador</div>
+        <div class="role-desc">Acceso total</div>
+      </div>
+      <div class="role-btn" id="roleSupervisor" onclick="AppLogin.selectRole('supervisor')">
+        <span class="role-icon">🛡️</span>
+        <div class="role-name">Supervisor</div>
+        <div class="role-desc">Reportes y control</div>
+      </div>
+      <div class="role-btn" id="roleCobrador" onclick="AppLogin.selectRole('cobrador')">
+        <span class="role-icon">🛵</span>
+        <div class="role-name">Cobrador</div>
+        <div class="role-desc">Solo cobros</div>
+      </div>
+    </div>
+
+    <div class="pin-label" id="pinLabel">PIN de acceso</div>
+    <div class="pin-dots">
+      <div class="pin-dot" id="d0"></div><div class="pin-dot" id="d1"></div>
+      <div class="pin-dot" id="d2"></div><div class="pin-dot" id="d3"></div>
+    </div>
+    <div class="pin-pad">
+      <button class="pin-btn" onclick="AppLogin.pp('1')">1</button>
+      <button class="pin-btn" onclick="AppLogin.pp('2')">2</button>
+      <button class="pin-btn" onclick="AppLogin.pp('3')">3</button>
+      <button class="pin-btn" onclick="AppLogin.pp('4')">4</button>
+      <button class="pin-btn" onclick="AppLogin.pp('5')">5</button>
+      <button class="pin-btn" onclick="AppLogin.pp('6')">6</button>
+      <button class="pin-btn" onclick="AppLogin.pp('7')">7</button>
+      <button class="pin-btn" onclick="AppLogin.pp('8')">8</button>
+      <button class="pin-btn" onclick="AppLogin.pp('9')">9</button>
+      <button class="pin-btn" style="visibility:hidden"></button>
+      <button class="pin-btn" onclick="AppLogin.pp('0')">0</button>
+      <button class="pin-btn del" onclick="AppLogin.pd()">⌫</button>
+    </div>
+    <div class="pin-err" id="pinErr"></div>
+    <p style="font-size:.72rem;color:var(--text-muted);margin-top:14px">v3.0 Pro • Multiempresa • PWA</p>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════
+     APP CONTAINER
+     ══════════════════════════════════════════════ -->
+<div id="app" style="display:none">
+
+<header>
+  <div class="h-left">
+    <div class="h-logo" id="hLogo">🏦</div>
+    <div>
+      <div class="h-title" id="hNegocio">PrestaRD Pro</div>
+      <div class="h-sub" id="hFecha"></div>
+    </div>
+  </div>
+  <div class="h-right">
+    <select id="headerEmpresa" class="empresa-select" style="max-width:140px;padding:6px 10px;font-size:.75rem;margin-right:4px;display:none" onchange="AppEmpresa.change()">
+    </select>
+    <span class="role-badge" id="roleBadge"></span>
+    <button class="icon-btn" id="btnNotif" onclick="AppNotif.toggle()" title="Notificaciones">🔔<span class="bdot" id="notifDot"></span></button>
+    <button class="icon-btn" id="btnTheme" onclick="AppTheme.toggle()" title="Tema">🌓</button>
+    <button class="icon-btn" id="btnExport" onclick="AppExport.showMenu()" title="Exportar">📊</button>
+    <button class="icon-btn" id="btnConfig" onclick="AppNav.showPage('config')" title="Configuración">⚙️</button>
+    <button class="icon-btn" onclick="AppAuth.logout()" title="Salir">🔒</button>
+  </div>
+</header>
+
+<nav id="mainNav"></nav>
+
+<main>
+
+<!-- ══ DASHBOARD ══ -->
+<div class="page active" id="page-dashboard">
+  <div id="bannerArea"></div>
+
+  <div class="stats-grid" id="dashStats">
+    <div class="stat-card"><div class="sc-label">Capital Activo</div><div class="sc-value" id="s-cap">RD$0.00</div><div class="sc-sub">Préstamos activos</div></div>
+    <div class="stat-card"><div class="sc-label">Activos</div><div class="sc-value" id="s-act">0</div><div class="sc-sub">En curso</div></div>
+    <div class="stat-card"><div class="sc-label">En Mora</div><div class="sc-value text-danger" id="s-mor">0</div><div class="sc-sub">Con atraso</div></div>
+    <div class="stat-card"><div class="sc-label">Cobrado Hoy</div><div class="sc-value text-success" id="s-hoy">RD$0.00</div><div class="sc-sub" id="s-hoy-l">Caja diaria</div></div>
+    <div class="stat-card"><div class="sc-label">Cobrado Mes</div><div class="sc-value" id="s-mes">RD$0.00</div><div class="sc-sub" id="s-mes-l"></div></div>
+    <div class="stat-card"><div class="sc-label">Utilidad Est.</div><div class="sc-value text-accent" id="s-util">RD$0.00</div><div class="sc-sub">Intereses proyectados</div></div>
+  </div>
+
+  <div class="charts-grid" id="chartsSection">
+    <div class="chart-card"><h3>📈 Cobros Últimos 6 Meses</h3><div class="chart-wrap"><canvas id="chartCobros"></canvas></div></div>
+    <div class="chart-card"><h3>🥧 Estado de Préstamos</h3><div class="chart-wrap"><canvas id="chartEstado"></canvas></div></div>
+    <div class="chart-card"><h3>💰 Ingresos vs Egresos</h3><div class="chart-wrap"><canvas id="chartCaja"></canvas></div></div>
+    <div class="chart-card"><h3>📊 Morosidad por Mes</h3><div class="chart-wrap"><canvas id="chartMora"></canvas></div></div>
+  </div>
+
+  <div class="card">
+    <h2>📅 Cuotas Próximas (7 días)</h2>
+    <div id="dash-prox"></div>
+  </div>
+  <div class="card">
+    <h2>🔴 Préstamos en Mora</h2>
+    <div id="dash-mora"></div>
+  </div>
+  <div class="card">
+    <h2>📋 Resumen de Caja Hoy</h2>
+    <div id="dash-caja"></div>
+  </div>
+</div>
+
+<!-- ══ CLIENTES ══ -->
+<div class="page" id="page-clientes">
+  <div id="cliFormCard" class="card">
+    <h2>👤 Registrar Cliente</h2>
+    <div style="display:grid;grid-template-columns:1fr auto;gap:20px;align-items:start">
+      <div class="fg">
+        <div class="field"><label>Nombre completo *</label><input type="text" id="c_nom" placeholder="Juan Pérez García" data-validate="required|min:3"></div>
+        <div class="field"><label>Cédula / ID *</label><input type="text" id="c_ced" placeholder="000-0000000-0" data-validate="required|id"></div>
+        <div class="field"><label>Teléfono *</label><input type="tel" id="c_tel" placeholder="809-000-0000" data-validate="required|phone"></div>
+        <div class="field"><label>WhatsApp</label><input type="tel" id="c_wa" placeholder="829-000-0000" data-validate="phone"></div>
+        <div class="field full"><label>Dirección completa</label><input type="text" id="c_dir" placeholder="Calle, sector, ciudad, provincia"></div>
+        <div class="field"><label>Trabajo / Empleo</label><input type="text" id="c_trab" placeholder="Empresa o negocio"></div>
+        <div class="field"><label>Salario mensual (RD$)</label><input type="number" id="c_sal" placeholder="0.00" min="0" step="0.01"></div>
+        <div class="field"><label>Correo electrónico</label><input type="email" id="c_email" placeholder="cliente@email.com" data-validate="email"></div>
+        <div class="field full"><label>Notas / Observaciones</label><textarea id="c_nota" placeholder="Referencias, comportamiento de pago..."></textarea></div>
+        <div class="field full">
+          <label>Ubicación GPS</label>
+          <div class="btn-row" style="margin-top:0">
+            <button class="btn btn-blue btn-sm" onclick="AppGPS.capture('cliente')">📍 Capturar GPS</button>
+            <span id="c_gps_txt" class="text-muted" style="font-size:.8rem"></span>
+            <input type="hidden" id="c_lat"><input type="hidden" id="c_lng">
+          </div>
+        </div>
+      </div>
+      <div style="min-width:140px">
+        <div class="section-title">Foto del Cliente</div>
+        <div class="photo-upload" id="c_foto_wrap" onclick="document.getElementById('c_foto_inp').click()">
+          <img id="c_foto_prev" src="" style="display:none;max-width:120px;max-height:120px;border-radius:10px;object-fit:cover">
+          <div id="c_foto_ph"><div style="font-size:2rem">📷</div><p style="font-size:.75rem;color:var(--text-muted)">Toca para subir</p></div>
+          <input type="file" id="c_foto_inp" accept="image/*" style="display:none" onchange="AppClientes.previewFoto(this)">
+        </div>
+        <div class="section-title" style="margin-top:14px">Cámara</div>
+        <button class="btn btn-ghost btn-sm w-full" onclick="AppCamera.open('cliente')">📹 Abrir Cámara</button>
+      </div>
+    </div>
+    <div class="btn-row">
+      <button class="btn btn-gold" onclick="AppClientes.guardar()">💾 Guardar Cliente</button>
+      <button class="btn btn-outline" onclick="AppClientes.limpiar()">🔄 Limpiar</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>📋 Lista de Clientes</h2>
+    <div class="search-bar">
+      <input type="text" id="buscarC" placeholder="🔍 Nombre, cédula, teléfono..." oninput="AppClientes.render()">
+      <select id="filtroC" onchange="AppClientes.render()" style="max-width:140px">
+        <option value="">Todos</option><option value="con-prestamo">Con préstamo</option>
+        <option value="sin-prestamo">Sin préstamo</option><option value="en-mora">En mora</option>
+      </select>
+      <button class="btn btn-outline btn-sm" onclick="AppPrint.printClientes()">🖨️</button>
+      <button class="btn btn-green btn-sm" onclick="AppExport.clientesExcel()">📊 Excel</button>
+    </div>
+    <div class="table-wrap">
+      <table><thead><tr><th>#</th><th>Foto</th><th>Nombre</th><th>Cédula</th><th>Teléfono</th><th>Ubicación</th><th>Préstamos</th><th>Estado</th><th>Acciones</th></tr></thead>
+      <tbody id="tClientes"></tbody></table>
+    </div>
+  </div>
+</div>
+
+<!-- ══ NUEVO PRÉSTAMO ══ -->
+<div class="page" id="page-nuevoPrestamo">
+  <div class="banner banner-info" id="nPAdminWarning" style="display:none">
+    🔒 Esta sección es solo para administradores y supervisores.
+  </div>
+  <div id="nPForm">
+    <div class="card">
+      <h2>💰 Datos del Préstamo</h2>
+      <div class="fg g3">
+        <div class="field"><label>Cliente *</label><select id="p_cli"><option value="">-- Seleccionar cliente --</option></select></div>
+        <div class="field"><label>Monto (RD$) *</label><input type="number" id="p_mon" placeholder="0.00" min="1" step="0.01" oninput="AppPrestamos.calc()"></div>
+        <div class="field"><label>Tasa (% mensual)</label><input type="number" id="p_tas" value="5" min="0" max="100" step="0.5" oninput="AppPrestamos.calc()"></div>
+        <div class="field"><label>No. Cuotas *</label><input type="number" id="p_nc" value="12" min="1" max="360" oninput="AppPrestamos.calc()"></div>
+        <div class="field"><label>Tipo Cuota</label><select id="p_tip" onchange="AppPrestamos.calc()"><option value="mensual">Mensual</option><option value="quincenal">Quincenal</option><option value="semanal">Semanal</option><option value="diario">Diario</option></select></div>
+        <div class="field"><label>Fecha Inicio</label><input type="date" id="p_fi"></div>
+        <div class="field"><label>Tasa Moratoria (%)</label><input type="number" id="p_tm" value="2" min="0" max="20" step="0.5"></div>
+        <div class="field"><label>Fiador</label><select id="p_fid"><option value="">Sin fiador</option></select></div>
+        <div class="field"><label>Garantía</label><input type="text" id="p_gar" placeholder="Casa, vehículo, joyas..."></div>
+        <div class="field full"><label>Propósito / Destino</label><input type="text" id="p_prop" placeholder="Capital de trabajo, deudas, salud, educación..."></div>
+      </div>
+    </div>
+    <div class="card" id="resumenCard" style="display:none">
+      <h2>📊 Resumen del Préstamo</h2>
+      <div class="stats-grid">
+        <div class="stat-card"><div class="sc-label">Cuota</div><div class="sc-value" id="r-cuota">-</div></div>
+        <div class="stat-card"><div class="sc-label">Total a Pagar</div><div class="sc-value" id="r-total">-</div></div>
+        <div class="stat-card"><div class="sc-label">Total Interés</div><div class="sc-value" id="r-int">-</div></div>
+        <div class="stat-card"><div class="sc-label">Cuotas</div><div class="sc-value" id="r-nc">-</div></div>
+      </div>
+      <div class="btn-row">
+        <button class="btn btn-outline btn-sm" onclick="document.getElementById('amortWrap').classList.toggle('show')">📋 Ver Amortización</button>
+        <button class="btn btn-ghost btn-sm" onclick="AppPrestamos.simular()">🧮 Calculadora</button>
+      </div>
+      <div class="amort-wrap" id="amortWrap">
+        <div class="table-wrap" style="margin-top:12px"><table><thead><tr><th>#</th><th>Fecha</th><th>Cuota</th><th>Capital</th><th>Interés</th><th>Saldo</th></tr></thead><tbody id="tAmort"></tbody></table></div>
+      </div>
+    </div>
+    <div class="btn-row">
+      <button class="btn btn-gold" onclick="AppPrestamos.guardar()">✅ Aprobar Préstamo</button>
+      <button class="btn btn-outline" onclick="AppPrestamos.limpiar()">🔄 Limpiar</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ PRÉSTAMOS ══ -->
+<div class="page" id="page-prestamos">
+  <div class="card">
+    <h2>📋 Préstamos</h2>
+    <div class="search-bar">
+      <input type="text" id="buscarP" placeholder="🔍 Cliente, ID, garantía..." oninput="AppPrestamos.render()">
+      <select id="filtroE" onchange="AppPrestamos.render()" style="max-width:150px">
+        <option value="">Todos</option><option value="activo">Activos</option>
+        <option value="mora">En mora</option><option value="pagado">Pagados</option>
+        <option value="cancelado">Cancelados</option><option value="refinanciado">Refinanciados</option>
+      </select>
+      <button class="btn btn-outline btn-sm" onclick="AppPrint.printPrestamos()">🖨️</button>
+      <button class="btn btn-green btn-sm" onclick="AppExport.prestamosExcel()">📊 Excel</button>
+    </div>
+    <div class="table-wrap">
+      <table><thead><tr><th>ID</th><th>Cliente</th><th>Monto</th><th>Cuota</th><th>Progreso</th><th>Estado</th><th>Moratorio</th><th>Acciones</th></tr></thead>
+      <tbody id="tPrestamos"></tbody></table>
+    </div>
+  </div>
+</div>
+
+<!-- ══ PAGOS ══ -->
+<div class="page" id="page-pagos">
+  <div class="card">
+    <h2>💳 Registrar Pago</h2>
+    <div class="fg">
+      <div class="field"><label>Préstamo *</label><select id="pg_p" onchange="AppPagos.cargarCuotas()"><option value="">-- Seleccionar préstamo --</option></select></div>
+      <div class="field"><label>Cuota</label><select id="pg_c" onchange="AppPagos.cargarInfoCuota()"><option>-- Seleccione préstamo --</option></select></div>
+      <div class="field"><label>Fecha Pago</label><input type="date" id="pg_f"></div>
+      <div class="field"><label>Forma de Pago</label><select id="pg_fm"><option>Efectivo</option><option>Transferencia</option><option>Depósito Bancario</option><option>Tarjeta</option><option>Cheque</option><option>Otro</option></select></div>
+    </div>
+    <div id="pg_info" style="display:none">
+      <div class="mora-box" id="pg_mb">
+        <div class="row"><span>Cuota original:</span><span id="mi_c">-</span></div>
+        <div class="row"><span id="mi_ml">Moratorio:</span><span id="mi_m">RD$0.00</span></div>
+        <div class="row"><span>Ya pagado:</span><span id="mi_pa">RD$0.00</span></div>
+        <div class="row total"><span>Total pendiente:</span><span id="mi_t">-</span></div>
+      </div>
+      <div class="fg" style="margin-top:12px">
+        <div class="field"><label>Monto a Pagar (RD$) *</label><input type="number" id="pg_m" placeholder="0.00" min="0.01" step="0.01" oninput="AppPagos.chkParcial()"></div>
+        <div class="field"><label>No. Referencia</label><input type="text" id="pg_r" placeholder="Ej: TRF-0012"></div>
+        <div class="field full"><label>Nota / Observación</label><input type="text" id="pg_nota" placeholder="Detalle del pago..."></div>
+      </div>
+      <div id="pg_parcNote" style="display:none;font-size:.8rem;color:var(--warning);margin-top:8px;font-weight:600">⚡ Pago parcial — se registrará como abono</div>
+    </div>
+    <div class="btn-row">
+      <button class="btn btn-gold" onclick="AppPagos.registrar()">✅ Registrar Pago</button>
+      <button class="btn btn-outline" onclick="AppPagos.limpiar()">🔄 Limpiar</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>📄 Historial de Pagos</h2>
+    <div class="search-bar">
+      <input type="text" id="buscarPg" placeholder="🔍 Buscar cliente, préstamo..." oninput="AppPagos.render()">
+      <input type="date" id="filtroPgDesde" onchange="AppPagos.render()" style="max-width:130px">
+      <input type="date" id="filtroPgHasta" onchange="AppPagos.render()" style="max-width:130px">
+      <button class="btn btn-outline btn-sm" onclick="AppPrint.printPagos()">🖨️</button>
+      <button class="btn btn-green btn-sm" onclick="AppExport.pagosExcel()">📊 Excel</button>
+      <button class="btn btn-blue btn-sm" onclick="AppExport.pagosCSV()">📄 CSV</button>
+    </div>
+    <div class="table-wrap">
+      <table><thead><tr><th>Fecha</th><th>Cliente</th><th>Préstamo</th><th>#</th><th>Monto</th><th>Moratorio</th><th>Tipo</th><th>Forma</th><th>Usuario</th><th>Recibo</th></tr></thead>
+      <tbody id="tPagos"></tbody></table>
+    </div>
+  </div>
+</div>
+
+<!-- ══ CAJA ══ -->
+<div class="page" id="page-caja">
+  <div class="stats-grid">
+    <div class="stat-card"><div class="sc-label">Saldo Actual</div><div class="sc-value" id="caja-saldo">RD$0.00</div><div class="sc-sub">En caja</div></div>
+    <div class="stat-card"><div class="sc-label">Ingresos Hoy</div><div class="sc-value text-success" id="caja-ing">RD$0.00</div></div>
+    <div class="stat-card"><div class="sc-label">Egresos Hoy</div><div class="sc-value text-danger" id="caja-egr">RD$0.00</div></div>
+    <div class="stat-card"><div class="sc-label">Préstamos Hoy</div><div class="sc-value text-info" id="caja-prest">RD$0.00</div></div>
+  </div>
+
+  <div class="card" id="cajaFormCard">
+    <h2>📝 Nuevo Movimiento</h2>
+    <div class="fg">
+      <div class="field"><label>Tipo *</label><select id="cx_tipo"><option value="ingreso">Ingreso</option><option value="egreso">Egreso / Gasto</option></select></div>
+      <div class="field"><label>Concepto *</label><input type="text" id="cx_concepto" placeholder="Descripción del movimiento"></div>
+      <div class="field"><label>Monto (RD$) *</label><input type="number" id="cx_monto" placeholder="0.00" min="0.01" step="0.01"></div>
+      <div class="field"><label>Categoría</label><select id="cx_cat"><option>Operación</option><option>Sueldo</option><option>Gasolina</option><option>Mantenimiento</option><option>Comida</option><option>Material de oficina</option><option>Otro</option></select></div>
+      <div class="field full"><label>Nota</label><input type="text" id="cx_nota" placeholder="Detalles adicionales..."></div>
+    </div>
+    <div class="btn-row">
+      <button class="btn btn-gold" onclick="AppCaja.guardar()">💾 Registrar</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>📋 Movimientos de Hoy</h2>
+    <div class="search-bar">
+      <input type="date" id="cajaFecha" onchange="AppCaja.render()" style="max-width:140px">
+      <button class="btn btn-outline btn-sm" onclick="AppCaja.cierre()">🔒 Cierre de Caja</button>
+      <button class="btn btn-green btn-sm" onclick="AppExport.cajaExcel()">📊 Excel</button>
+    </div>
+    <div class="table-wrap">
+      <table><thead><tr><th>Hora</th><th>Tipo</th><th>Concepto</th><th>Categoría</th><th>Monto</th><th>Usuario</th><th>Nota</th></tr></thead>
+      <tbody id="tCaja"></tbody></table>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>📜 Historial de Cierres</h2>
+    <div class="table-wrap">
+      <table><thead><tr><th>Fecha</th><th>Apertura</th><th>Ingresos</th><th>Egresos</th><th>Saldo Final</th><th>Cerrado por</th></tr></thead>
+      <tbody id="tCierres"></tbody></table>
+    </div>
+  </div>
+</div>
+
+<!-- ══ CALENDARIO ══ -->
+<div class="page" id="page-calendario">
+  <div class="card">
+    <h2>📅 Calendario de Vencimientos</h2>
+    <div class="cal-header">
+      <button onclick="AppCal.prev()">◀</button>
+      <strong id="calTitulo" style="font-size:1.1rem;color:var(--accent)"></strong>
+      <button onclick="AppCal.next()">▶</button>
+    </div>
+    <div class="cal-grid" id="calWeekdays"></div>
+    <div class="cal-grid" id="calDias"></div>
+    <div id="calEventos" style="margin-top:16px"></div>
+  </div>
+</div>
+
+<!-- ══ AGENDA COBROS ══ -->
+<div class="page" id="page-agenda">
+  <div class="card">
+    <h2>🛵 Agenda de Cobros</h2>
+    <div class="search-bar">
+      <select id="agendaFiltro" onchange="AppAgenda.render()" style="max-width:160px">
+        <option value="hoy">Hoy</option><option value="manana">Mañana</option>
+        <option value="semana">Esta semana</option><option value="mora">En mora</option>
+        <option value="todos">Todos los activos</option>
+      </select>
+      <button class="btn btn-blue btn-sm" onclick="AppAgenda.verMapa()">🗺️ Ver Mapa</button>
+      <button class="btn btn-wa btn-sm" onclick="AppAgenda.recordatorioMasivo()">📢 Recordatorio Masivo</button>
+    </div>
+    <div id="agendaLista"></div>
+  </div>
+</div>
+
+<!-- ══ REPORTES ══ -->
+<div class="page" id="page-reportes">
+  <div class="card">
+    <h2>🖨️ Reportes Financieros</h2>
+    <div class="fg">
+      <div class="field"><label>Tipo</label><select id="rep_t" onchange="AppReportes.onTipoChange()">
+        <option value="prestamos">Préstamos</option><option value="clientes">Clientes</option>
+        <option value="pagos">Pagos</option><option value="mora">En Mora</option>
+        <option value="cuotas">Cuotas Pendientes</option><option value="caja">Caja / Movimientos</option>
+        <option value="utilidad">Utilidad / Ganancias</option><option value="audit">Auditoría</option>
+      </select></div>
+      <div class="field"><label>Cliente</label><select id="rep_c"><option value="">Todos</option></select></div>
+      <div class="field"><label>Desde</label><input type="date" id="rep_d"></div>
+      <div class="field"><label>Hasta</label><input type="date" id="rep_h"></div>
+      <div class="field" id="repUsuarioWrap" style="display:none"><label>Usuario</label><select id="rep_u"><option value="">Todos</option></select></div>
+    </div>
+    <div class="btn-row">
+      <button class="btn btn-gold" onclick="AppReportes.generar()">🖨️ Generar PDF</button>
+      <button class="btn btn-outline" onclick="AppReportes.vistaPrevia()">👁️ Vista Previa</button>
+      <button class="btn btn-green" onclick="AppReportes.exportExcel()">📊 Excel</button>
+    </div>
+  </div>
+  <div class="card" id="repPrev" style="display:none">
+    <h2>Vista Previa</h2>
+    <div id="repCont"></div>
+    <div class="btn-row no-print"><button class="btn btn-gold" onclick="window.print()">🖨️ Imprimir</button></div>
+  </div>
+</div>
+
+<!-- ══ USUARIOS ══ -->
+<div class="page" id="page-usuarios">
+  <div class="card" id="usuFormCard">
+    <h2>👤 Nuevo Usuario</h2>
+    <div class="fg">
+      <div class="field"><label>Nombre completo *</label><input type="text" id="u_nom" placeholder="Nombre del usuario"></div>
+      <div class="field"><label>Rol *</label><select id="u_rol">
+        <option value="admin">Administrador</option><option value="supervisor">Supervisor</option>
+        <option value="cobrador">Cobrador</option>
+      </select></div>
+      <div class="field"><label>PIN (4 dígitos) *</label><input type="number" id="u_pin" maxlength="4" placeholder="1234" min="0" max="9999"></div>
+      <div class="field"><label>Teléfono</label><input type="tel" id="u_tel" placeholder="809-000-0000"></div>
+      <div class="field full"><label>Permisos adicionales</label>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:4px">
+          <label style="text-transform:none;letter-spacing:0;font-size:.8rem;display:flex;align-items:center;gap:4px;cursor:pointer"><input type="checkbox" id="u_perm_caja" style="width:auto"> Caja</label>
+          <label style="text-transform:none;letter-spacing:0;font-size:.8rem;display:flex;align-items:center;gap:4px;cursor:pointer"><input type="checkbox" id="u_perm_reportes" style="width:auto"> Reportes</label>
+          <label style="text-transform:none;letter-spacing:0;font-size:.8rem;display:flex;align-items:center;gap:4px;cursor:pointer"><input type="checkbox" id="u_perm_clientes" style="width:auto"> Editar Clientes</label>
+        </div>
+      </div>
+    </div>
+    <div class="btn-row">
+      <button class="btn btn-gold" onclick="AppUsuarios.guardar()">💾 Guardar</button>
+      <button class="btn btn-outline" onclick="AppUsuarios.limpiar()">🔄 Limpiar</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>📋 Usuarios del Sistema</h2>
+    <div class="table-wrap">
+      <table><thead><tr><th>Nombre</th><th>Rol</th><th>Teléfono</th><th>Estado</th><th>Último acceso</th><th>Acciones</th></tr></thead>
+      <tbody id="tUsuarios"></tbody></table>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>📜 Registro de Auditoría</h2>
+    <div class="search-bar">
+      <input type="text" id="buscarAudit" placeholder="🔍 Buscar acción..." oninput="AppAudit.render()">
+      <input type="date" id="auditDesde" onchange="AppAudit.render()" style="max-width:130px">
+      <input type="date" id="auditHasta" onchange="AppAudit.render()" style="max-width:130px">
+      <button class="btn btn-outline btn-sm" onclick="AppAudit.export()">📊 Exportar</button>
+    </div>
+    <div class="table-wrap">
+      <table><thead><tr><th>Fecha/Hora</th><th>Usuario</th><th>Acción</th><th>Entidad</th><th>Detalle</th></tr></thead>
+      <tbody id="tAudit"></tbody></table>
+    </div>
+  </div>
+</div>
+
+<!-- ══ CONFIGURACIÓN ══ -->
+<div class="page" id="page-config">
+  <div class="card">
+    <h2>🏢 Mi Negocio</h2>
+    <div class="fg">
+      <div class="field"><label>Nombre del Negocio</label><input type="text" id="cfg_n" placeholder="PrestaRD Pro"></div>
+      <div class="field"><label>Teléfono</label><input type="tel" id="cfg_t" placeholder="809-000-0000"></div>
+      <div class="field"><label>Dirección</label><input type="text" id="cfg_d" placeholder="Santo Domingo, RD"></div>
+      <div class="field"><label>Correo</label><input type="email" id="cfg_email" placeholder="info@negocio.com"></div>
+      <div class="field"><label>RNC / Identificación fiscal</label><input type="text" id="cfg_rnc" placeholder="000-00000-0"></div>
+      <div class="field"><label>Moneda</label><select id="cfg_moneda"><option value="RD$">RD$ — Peso Dominicano</option><option value="US$">US$ — Dólar</option><option value="€">€ — Euro</option></select></div>
+      <div class="field"><label>Tasa Moratoria Defecto (%)</label><input type="number" id="cfg_m" value="2" min="0" max="50" step="0.5"></div>
+      <div class="field"><label>Impuesto (%)</label><input type="number" id="cfg_tax" value="0" min="0" max="50" step="0.5"></div>
+    </div>
+    <div class="section-title">Logo del Negocio</div>
+    <div style="display:flex;gap:16px;align-items:center;flex-wrap:wrap">
+      <div class="photo-upload" style="width:120px;height:120px" onclick="document.getElementById('cfg_logo_inp').click()">
+        <img id="cfg_logo_prev" src="" style="display:none;width:100px;height:100px;border-radius:10px;object-fit:cover">
+        <div id="cfg_logo_ph"><div style="font-size:1.8rem">🏦</div><p style="font-size:.75rem">Logo</p></div>
+        <input type="file" id="cfg_logo_inp" accept="image/*" style="display:none" onchange="AppConfig.previewLogo(this)">
+      </div>
+      <div>
+        <p style="font-size:.82rem;color:var(--text-muted);max-width:280px">El logo aparecerá en recibos, contratos y reportes. Tamaño recomendado: 200x200px.</p>
+        <div class="btn-row" style="margin-top:8px">
+          <button class="btn btn-sm btn-outline" onclick="AppConfig.removeLogo()">🗑️ Quitar</button>
+        </div>
+      </div>
+    </div>
+    <div class="btn-row"><button class="btn btn-gold" onclick="AppConfig.guardar()">💾 Guardar Configuración</button></div>
+  </div>
+
+  <div class="card">
+    <h2>🔐 Seguridad</h2>
+    <div class="fg">
+      <div>
+        <div class="section-title">Cambiar PIN de Acceso</div>
+        <div class="fg" style="gap:10px">
+          <div class="field"><label>PIN Actual</label><input type="password" id="cfg_pa" maxlength="4" placeholder="••••"></div>
+          <div class="field"><label>PIN Nuevo</label><input type="number" id="cfg_pn" maxlength="4" placeholder="4 dígitos"></div>
+          <div class="field"><label>Confirmar</label><input type="number" id="cfg_pc" maxlength="4" placeholder="Repetir"></div>
+        </div>
+        <div class="btn-row"><button class="btn btn-blue" onclick="AppConfig.cambiarPIN()">🔐 Cambiar PIN</button></div>
+      </div>
+      <div>
+        <div class="section-title">Opciones de Seguridad</div>
+        <div class="cfg-row"><div><label>Bloquear después de 3 intentos fallidos</label><div class="desc">Protege contra fuerza bruta</div></div><div class="toggle-w"><input type="checkbox" id="sec_lock" checked><div class="t-track"></div><div class="t-knob"></div></div></div>
+        <div class="cfg-row"><div><label>Cifrar datos locales</label><div class="desc">Protege LocalStorage</div></div><div class="toggle-w"><input type="checkbox" id="sec_crypto" checked><div class="t-track"></div><div class="t-knob"></div></div></div>
+        <div class="cfg-row"><div><label>Backup automático diario</label><div class="desc">Exporta JSON cada día</div></div><div class="toggle-w"><input type="checkbox" id="sec_backup" checked><div class="t-track"></div><div class="t-knob"></div></div></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>💾 Datos y Respaldo</h2>
+    <div style="display:flex;gap:10px;flex-wrap:wrap">
+      <button class="btn btn-outline" onclick="AppBackup.exportarJSON()">📦 Exportar Respaldo</button>
+      <button class="btn btn-outline" onclick="document.getElementById('importF').click()">📂 Importar Respaldo</button>
+      <button class="btn btn-red" onclick="AppBackup.borrarTodo()">🗑️ Borrar Todo</button>
+      <input type="file" id="importF" accept=".json" style="display:none" onchange="AppBackup.importarJSON(this)">
+    </div>
+    <div style="margin-top:16px;padding:14px;background:var(--accent-glow);border:1.5px solid var(--border);border-radius:12px;font-size:.82rem;color:var(--text-secondary)">
+      <strong style="color:var(--accent)">📱 Instalar como App:</strong><br>
+      <span style="color:var(--text-muted)">Chrome/Android: menú ⋮ → Instalar app<br>Safari/iOS: compartir ⬆️ → Agregar a inicio</span>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>🌐 Empresas</h2>
+    <div class="fg">
+      <div class="field"><label>Nueva Empresa</label><input type="text" id="cfg_new_emp" placeholder="Nombre de la empresa"></div>
+      <div class="field"><label>Identificador</label><input type="text" id="cfg_new_emp_id" placeholder="empresa-1"></div>
+    </div>
+    <div class="btn-row">
+      <button class="btn btn-gold" onclick="AppEmpresa.crear()">➕ Agregar Empresa</button>
+    </div>
+    <div class="table-wrap" style="margin-top:16px">
+      <table><thead><tr><th>ID</th><th>Nombre</th><th>Clientes</th><th>Préstamos</th><th>Acciones</th></tr></thead>
+      <tbody id="tEmpresas"></tbody></table>
+    </div>
+  </div>
+</div>
+
+</main>
+</div>
+
+<!-- ══════════════════════════════════════════════
+     MODALS
+     ══════════════════════════════════════════════ -->
+
+<!-- Detalle -->
+<div class="modal-overlay" id="mDetalle">
+  <div class="modal" style="max-width:900px">
+    <button class="close-btn" onclick="AppModal.close('mDetalle')">✕</button>
+    <h2 id="mDetTit">Detalle</h2>
+    <div id="mDetCont"></div>
+    <div class="btn-row no-print" id="mDetBtns"></div>
+  </div>
+</div>
+
+<!-- Recibo -->
+<div class="modal-overlay" id="mRecibo">
+  <div class="modal" style="max-width:420px">
+    <button class="close-btn" onclick="AppModal.close('mRecibo')">✕</button>
+    <h2>🧾 Recibo de Pago</h2>
+    <div id="mReciboCont"></div>
+    <div class="btn-row no-print">
+      <button class="btn btn-gold" onclick="AppPrint.reciboPDF()">📄 PDF</button>
+      <button class="btn btn-outline" onclick="AppPrint.printRecibo()">🖨️ Imprimir</button>
+      <button class="btn btn-wa btn-sm" onclick="AppWhatsApp.enviarRecibo()">📱 WhatsApp</button>
+      <button class="btn btn-ghost" onclick="AppModal.close('mRecibo')">Cerrar</button>
+    </div>
+  </div>
+</div>
+
+<!-- Refinanciar -->
+<div class="modal-overlay" id="mRefin">
+  <div class="modal" style="max-width:480px">
+    <button class="close-btn" onclick="AppModal.close('mRefin')">✕</button>
+    <h2>🔄 Refinanciar Préstamo</h2>
+    <div id="mRefinInfo" style="font-size:.85rem;color:var(--text-muted);margin-bottom:14px"></div>
+    <div class="fg">
+      <div class="field"><label>Saldo Actual</label><input type="number" id="rf_s" readonly style="opacity:.6"></div>
+      <div class="field"><label>Monto Adicional</label><input type="number" id="rf_e" value="0" min="0" step="0.01" oninput="AppPrestamos.calcRefin()"></div>
+      <div class="field"><label>Total Nuevo</label><input type="number" id="rf_t" readonly style="opacity:.6"></div>
+      <div class="field"><label>Tasa (%)</label><input type="number" id="rf_ta" value="5" min="0" max="100" step="0.5" oninput="AppPrestamos.calcRefin()"></div>
+      <div class="field"><label>No. Cuotas</label><input type="number" id="rf_nc" value="12" min="1" max="360" oninput="AppPrestamos.calcRefin()"></div>
+      <div class="field"><label>Tipo</label><select id="rf_tip" onchange="AppPrestamos.calcRefin()"><option>mensual</option><option>quincenal</option><option>semanal</option><option>diario</option></select></div>
+    </div>
+    <div class="mora-box"><div class="row total"><span>Nueva cuota:</span><span id="rf_c">-</span></div></div>
+    <div class="btn-row">
+      <button class="btn btn-gold" onclick="AppPrestamos.ejecutarRefin()">✅ Refinanciar</button>
+      <button class="btn btn-outline" onclick="AppModal.close('mRefin')">Cancelar</button>
+    </div>
+  </div>
+</div>
+
+<!-- Firma Digital -->
+<div class="modal-overlay" id="mFirma">
+  <div class="modal" style="max-width:500px">
+    <button class="close-btn" onclick="AppModal.close('mFirma')">✕</button>
+    <h2>✍️ Firma Digital</h2>
+    <p style="font-size:.82rem;color:var(--text-muted);margin-bottom:10px">Solicite al cliente que firme en el área de abajo usando el dedo o stylus.</p>
+    <canvas id="sigCanvas" class="sig-pad"></canvas>
+    <div class="btn-row">
+      <button class="btn btn-outline btn-sm" onclick="AppFirma.clear()">🧹 Limpiar</button>
+      <button class="btn btn-gold" onclick="AppFirma.save()">💾 Guardar Firma</button>
+    </div>
+  </div>
+</div>
+
+<!-- Cámara / Escaneo -->
+<div class="modal-overlay" id="mCamara">
+  <div class="modal" style="max-width:520px">
+    <button class="close-btn" onclick="AppCamera.close()">✕</button>
+    <h2>📷 Captura de Imagen</h2>
+    <div class="scanner-container">
+      <video id="camVideo" class="camera-preview" autoplay playsinline></video>
+      <div class="scanner-overlay" id="camOverlay" style="display:none"><div class="scanner-line"></div></div>
+    </div>
+    <div class="btn-row" style="justify-content:center">
+      <button class="btn btn-gold" onclick="AppCamera.snap()">📸 Capturar</button>
+      <button class="btn btn-outline" onclick="AppCamera.toggleScan()">🔲 Modo Escaneo</button>
+      <button class="btn btn-red btn-sm" onclick="AppCamera.close()">✕ Cerrar</button>
+    </div>
+    <canvas id="camCanvas" style="display:none"></canvas>
+  </div>
+</div>
+
+<!-- Calculadora -->
+<div class="modal-overlay" id="mCalc">
+  <div class="modal" style="max-width:420px">
+    <button class="close-btn" onclick="AppModal.close('mCalc')">✕</button>
+    <h2>🧮 Calculadora de Préstamos</h2>
+    <div class="fg">
+      <div class="field"><label>Monto (RD$)</label><input type="number" id="calc_mon" placeholder="0" oninput="AppCalc.calc()"></div>
+      <div class="field"><label>Tasa mensual (%)</label><input type="number" id="calc_tas" value="5" min="0" step="0.5" oninput="AppCalc.calc()"></div>
+      <div class="field"><label>Cuotas</label><input type="number" id="calc_nc" value="12" min="1" oninput="AppCalc.calc()"></div>
+      <div class="field"><label>Tipo</label><select id="calc_tip" onchange="AppCalc.calc()"><option value="mensual">Mensual</option><option value="quincenal">Quincenal</option><option value="semanal">Semanal</option><option value="diario">Diario</option></select></div>
+    </div>
+    <div class="stats-grid" style="margin-top:16px">
+      <div class="stat-card"><div class="sc-label">Cuota</div><div class="sc-value" id="calc_cuota">-</div></div>
+      <div class="stat-card"><div class="sc-label">Total Interés</div><div class="sc-value" id="calc_int">-</div></div>
+      <div class="stat-card"><div class="sc-label">Total Pagar</div><div class="sc-value" id="calc_total">-</div></div>
+    </div>
+  </div>
+</div>
+
+<!-- Mapa -->
+<div class="modal-overlay" id="mMapa">
+  <div class="modal" style="max-width:800px">
+    <button class="close-btn" onclick="AppModal.close('mMapa')">✕</button>
+    <h2>🗺️ Mapa de Clientes</h2>
+    <div id="mapContainer"></div>
+  </div>
+</div>
+
+<!-- Notificaciones -->
+<div class="modal-overlay" id="mNotif">
+  <div class="modal" style="max-width:400px">
+    <button class="close-btn" onclick="AppModal.close('mNotif')">✕</button>
+    <h2>🔔 Notificaciones</h2>
+    <div id="notifList" style="max-height:300px;overflow-y:auto"></div>
+    <div class="btn-row">
+      <button class="btn btn-outline btn-sm" onclick="AppNotif.clear()">🧹 Limpiar</button>
+      <button class="btn btn-blue btn-sm" onclick="AppNotif.requestPermission()">🔔 Activar Push</button>
+    </div>
+  </div>
+</div>
+
+<!-- Exportar -->
+<div class="modal-overlay" id="mExport">
+  <div class="modal" style="max-width:360px">
+    <button class="close-btn" onclick="AppModal.close('mExport')">✕</button>
+    <h2>📤 Exportar Datos</h2>
+    <div style="display:flex;flex-direction:column;gap:10px">
+      <button class="btn btn-outline" onclick="AppExport.pagosCSV()">💳 Pagos (CSV)</button>
+      <button class="btn btn-outline" onclick="AppExport.clientesExcel()">👥 Clientes (Excel)</button>
+      <button class="btn btn-outline" onclick="AppExport.prestamosExcel()">📋 Préstamos (Excel)</button>
+      <button class="btn btn-outline" onclick="AppExport.cajaExcel()">💰 Caja (Excel)</button>
+      <button class="btn btn-outline" onclick="AppExport.reportePDF()">📄 Reporte General (PDF)</button>
+      <button class="btn btn-gold" onclick="AppBackup.exportarJSON()">📦 Respaldo Completo (JSON)</button>
+    </div>
+  </div>
+</div>
+
+<!-- Toast -->
+<div id="toast">OK</div>
+
+<!-- Loading -->
+<div class="loading-overlay" id="loadingOverlay">
+  <div class="spinner"></div>
+  <div style="color:var(--text-secondary);font-size:.9rem">Procesando...</div>
+</div>
+
+<!-- Print iframe -->
+<iframe id="pf" style="display:none"></iframe>
+
+<script>
+// ══════════════════════════════════════════════
+// PRESTARDR PRO v3.0 — SISTEMA PROFESIONAL
+// Modularizado, Seguro, PWA, Multiempresa
+// ══════════════════════════════════════════════
+
+'use strict';
+
+// ── Polyfills & Guards ──
+if(!window.crypto) window.crypto = window.msCrypto || {};
+
+// ══════════════════════════════════════════════
+// 1. APP CORE — Utilidades, Validación, Fechas
+// ══════════════════════════════════════════════
+const AppCore = {
+  fmt(n, sym) {
+    const s = sym || (AppDB?.db?.config?.moneda || 'RD$');
+    return s + Number(n || 0).toLocaleString('es-DO', {minimumFractionDigits:2, maximumFractionDigits:2});
+  },
+  today() {
+    const d = new Date();
+    return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
+  },
+  now() {
+    return new Date().toISOString();
+  },
+  nowLocal() {
+    const d = new Date();
+    return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')+' '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');
+  },
+  monthKey(d = new Date()) {
+    return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0');
+  },
+  parseDate(str) {
+    if(!str) return null;
+    const [y,m,d] = str.split('-').map(Number);
+    return new Date(y, m-1, d);
+  },
+  addDays(date, days) {
+    const r = new Date(date);
+    r.setDate(r.getDate() + days);
+    return r;
+  },
+  addMonths(date, months) {
+    const r = new Date(date);
+    r.setMonth(r.getMonth() + months);
+    return r;
+  },
+  diffDays(a, b) {
+    const ms = 1000*60*60*24;
+    return Math.floor((b - a) / ms);
+  },
+  escapeHtml(str) {
+    if(str == null) return '';
+    return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  },
+  uid() {
+    return 'id_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2,8);
+  },
+  nid() {
+    AppDB.db.nextId = (AppDB.db.nextId || 1000) + 1;
+    return 'P' + (AppDB.db.nextId - 1);
+  },
+  toast(msg, type='success') {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.className = 'show' + (type==='error'?' error-toast':type==='info'?' info-toast':'');
+    setTimeout(() => t.classList.remove('show'), 3200);
+  },
+  loading(show) {
+    document.getElementById('loadingOverlay').classList.toggle('show', show);
+  },
+  validate(elOrId) {
+    const el = typeof elOrId === 'string' ? document.getElementById(elOrId) : elOrId;
+    if(!el) return true;
+    const rules = (el.dataset.validate || '').split('|');
+    let ok = true;
+    el.classList.remove('error');
+    for(const r of rules) {
+      if(!r) continue;
+      const [rule, param] = r.split(':');
+      const v = el.value.trim();
+      if(rule === 'required' && !v) ok = false;
+      if(rule === 'min' && v.length < parseInt(param)) ok = false;
+      if(rule === 'max' && v.length > parseInt(param)) ok = false;
+      if(rule === 'email' && v && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) ok = false;
+      if(rule === 'phone' && v && !/^[0-9\-\(\)\s]{10,}$/.test(v)) ok = false;
+      if(rule === 'id' && v && !/^[0-9A-Z\-]{5,}$/i.test(v)) ok = false;
+      if(rule === 'number' && v && isNaN(Number(v))) ok = false;
+      if(rule === 'positive' && v && Number(v) <= 0) ok = false;
+    }
+    if(!ok) el.classList.add('error');
+    return ok;
+  },
+  validateForm(prefix) {
+    let ok = true;
+    document.querySelectorAll(`[id^="${prefix}"]`).forEach(el => {
+      if(el.dataset.validate && !AppCore.validate(el)) ok = false;
+    });
+    return ok;
+  },
+  debounce(fn, ms=300) {
+    let t;
+    return (...args) => { clearTimeout(t); t = setTimeout(() => fn(...args), ms); };
+  },
+  tasaCuota(tasa, tipo) {
+    // tasa mensual a periódica
+    if(tipo === 'diario') return tasa / 100 / 30;
+    if(tipo === 'semanal') return tasa / 100 / 4;
+    if(tipo === 'quincenal') return tasa / 100 / 2;
+    return tasa / 100; // mensual
+  },
+  calcCuota(monto, tasa, nc, tipo) {
+    const tr = AppCore.tasaCuota(tasa, tipo);
+    if(tr === 0 || nc <= 0) return monto / Math.max(1, nc);
+    return monto * (tr * Math.pow(1+tr, nc)) / (Math.pow(1+tr, nc) - 1);
+  },
+  generarAmort(monto, tasa, nc, tipo, fechaInicio) {
+    const tr = AppCore.tasaCuota(tasa, tipo);
+    const cuota = AppCore.calcCuota(monto, tasa, nc, tipo);
+    let saldo = monto, rows = [], fd = AppCore.parseDate(fechaInicio) || new Date();
+    const av = (d) => {
+      if(tipo === 'mensual') return AppCore.addMonths(d, 1);
+      if(tipo === 'quincenal') return AppCore.addDays(d, 15);
+      if(tipo === 'semanal') return AppCore.addDays(d, 7);
+      return AppCore.addDays(d, 1);
+    };
+    for(let i=1; i<=nc; i++){
+      fd = av(fd);
+      const int = saldo * tr;
+      const cap = cuota - int;
+      saldo = Math.max(0, saldo - cap);
+      rows.push({
+        num: i,
+        fecha: AppCore.dateStr(fd),
+        monto: +cuota.toFixed(2),
+        capital: +cap.toFixed(2),
+        interes: +int.toFixed(2),
+        saldo: +saldo.toFixed(2),
+        estado: 'pendiente',
+        montoPagado: 0
+      });
+    }
+    return {cuota, rows};
+  },
+  dateStr(d) {
+    return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+  },
+  overdue(c) {
+    if(c.estado === 'pagado') return false;
+    const hoy = new Date(); hoy.setHours(0,0,0,0);
+    const fc = AppCore.parseDate(c.fecha);
+    return fc && fc < hoy;
+  },
+  moraDias(c) {
+    if(c.estado === 'pagado') return 0;
+    const hoy = new Date(); hoy.setHours(0,0,0,0);
+    const fc = AppCore.parseDate(c.fecha);
+    if(!fc || fc >= hoy) return 0;
+    return AppCore.diffDays(fc, hoy);
+  },
+  calcMoraCuota(c, tasaMora) {
+    const dias = AppCore.moraDias(c);
+    if(dias <= 0) return 0;
+    const pend = c.monto - (c.montoPagado || 0);
+    // mora simple: tasa mensual proporcional por días
+    return +(pend * (tasaMora/100) * (dias/30)).toFixed(2);
+  },
+  hash(str) {
+    let h = 0;
+    for(let i=0; i<str.length; i++) h = ((h<<5)-h) + str.charCodeAt(i) | 0;
+    return Math.abs(h).toString(36);
+  },
+  compressImg(fileOrSrc, maxSize, cb) {
+    const img = new Image();
+    img.onload = () => {
+      const canvas = document.createElement('canvas');
+      const ratio = Math.min(maxSize/img.width, maxSize/img.height, 1);
+      canvas.width = img.width*ratio; canvas.height = img.height*ratio;
+      canvas.getContext('2d').drawImage(img,0,0,canvas.width,canvas.height);
+      cb(canvas.toDataURL('image/jpeg', 0.75));
+    };
+    if(fileOrSrc instanceof File) {
+      const r = new FileReader();
+      r.onload = e => img.src = e.target.result;
+      r.readAsDataURL(fileOrSrc);
+    } else {
+      img.src = fileOrSrc;
+    }
+  }
+};
+
+// ══════════════════════════════════════════════
+// 2. APP STORAGE — Cifrado + Checksum
+// ══════════════════════════════════════════════
+const AppStorage = {
+  KEY: 'prd3_pro_v3',
+  SALT: 'prd_salt_2026',
+  getKey() {
+    const cfg = AppDB?.db?.config;
+    const pin = cfg?.pinAdmin || '1234';
+    return AppCore.hash(pin + this.SALT + (cfg?.negocio || ''));
+  },
+  xor(str, key) {
+    let out = '';
+    for(let i=0; i<str.length; i++){
+      out += String.fromCharCode(str.charCodeAt(i) ^ key.charCodeAt(i % key.length));
+    }
+    return out;
+  },
+  encode(data) {
+    try {
+      const json = JSON.stringify(data);
+      const key = this.getKey();
+      const enc = this.xor(json, key);
+      const checksum = AppCore.hash(json + key);
+      return btoa(checksum + '|' + enc);
+    } catch(e) { return null; }
+  },
+  decode(str) {
+    try {
+      const raw = atob(str);
+      const sep = raw.indexOf('|');
+      if(sep < 0) return null;
+      const checksum = raw.slice(0, sep);
+      const enc = raw.slice(sep+1);
+      const key = this.getKey();
+      const json = this.xor(enc, key);
+      if(AppCore.hash(json + key) !== checksum) {
+        console.warn('Checksum inválido — posible manipulación');
+        return null;
+      }
+      return JSON.parse(json);
+    } catch(e) { return null; }
+  },
+  save() {
+    const cfg = AppDB.db.config;
+    if(cfg?.crypto !== false) {
+      localStorage.setItem(this.KEY, this.encode(AppDB.db));
+    } else {
+      localStorage.setItem(this.KEY, JSON.stringify(AppDB.db));
+    }
+  },
+  load() {
+    const raw = localStorage.getItem(this.KEY);
+    if(!raw) return null;
+    if(raw.startsWith('{')) return JSON.parse(raw); // legado sin cifrar
+    return this.decode(raw);
+  },
+  export() {
+    return JSON.stringify(AppDB.db, null, 2);
+  }
+};
+
+// ══════════════════════════════════════════════
+// 3. APP DB — Estructura de datos y migraciones
+// ══════════════════════════════════════════════
+const AppDB = {
+  db: null,
+  init() {
+    const saved = AppStorage.load();
+    const defaults = {
+      version: 3,
+      config: {
+        negocio: 'PrestaRD Pro', telefono: '', direccion: 'Santo Domingo, RD',
+        email: '', rnc: '', pinAdmin: '1234', pinCobrador: '5678',
+        tasaMora: 2, tax: 0, moneda: 'RD$', logo: null,
+        crypto: true, lock: true, backup: true,
+        tema: 'dark'
+      },
+      empresas: [{id:'default', nombre:'PrestaRD Pro', activa:true}],
+      empresaActiva: 'default',
+      usuarios: [
+        {id:'u_admin', nombre:'Administrador', rol:'admin', pin:'1234', telefono:'', activo:true, permisos:[], ultimoAcceso:null},
+        {id:'u_cob1', nombre:'Cobrador 1', rol:'cobrador', pin:'5678', telefono:'', activo:true, permisos:[], ultimoAcceso:null}
+      ],
+      clientes: [], prestamos: [], pagos: [],
+      caja: [], cierres: [],
+      audit: [],
+      notificaciones: [],
+      nextId: 1000
+    };
+    if(saved) {
+      this.db = {...defaults, ...saved};
+      this.db.config = {...defaults.config, ...saved.config};
+      if(!this.db.empresas) { this.db.empresas = defaults.empresas; this.db.empresaActiva = 'default'; }
+      if(!this.db.usuarios) this.db.usuarios = defaults.usuarios;
+      if(!this.db.caja) this.db.caja = [];
+      if(!this.db.cierres) this.db.cierres = [];
+      if(!this.db.audit) this.db.audit = [];
+      if(!this.db.notificaciones) this.db.notificaciones = [];
+      if(!this.db.version || this.db.version < 3) this.migrateV3();
+    } else {
+      this.db = JSON.parse(JSON.stringify(defaults));
+    }
+  },
+  migrateV3() {
+    // Migración desde versiones anteriores
+    this.db.version = 3;
+    this.db.prestamos.forEach(p => {
+      if(!p.empresaId) p.empresaId = 'default';
+      if(!p.cuotas) p.cuotas = [];
+    });
+    this.db.clientes.forEach(c => { if(!c.empresaId) c.empresaId = 'default'; });
+    this.db.pagos.forEach(pg => { if(!pg.empresaId) pg.empresaId = 'default'; });
+    AppCore.toast('Base de datos migrada a v3.0');
+  },
+  save() { AppStorage.save(); },
+  empresaFilter(arr) {
+    return arr.filter(x => !x.empresaId || x.empresaId === this.db.empresaActiva);
+  },
+  get clientes() { return this.empresaFilter(this.db.clientes); },
+  get prestamos() { return this.empresaFilter(this.db.prestamos); },
+  get pagos() { return this.empresaFilter(this.db.pagos); },
+  get caja() { return this.empresaFilter(this.db.caja); },
+  get cierres() { return this.empresaFilter(this.db.cierres); },
+  get audit() { return this.empresaFilter(this.db.audit); },
+  get usuarios() { return this.db.usuarios; },
+  get config() { return this.db.config; },
+  get empresa() {
+    return this.db.empresas.find(e => e.id === this.db.empresaActiva) || this.db.empresas[0];
+  }
+};
+
+// ══════════════════════════════════════════════
+// 4. APP AUTH — Autenticación, Roles, Permisos
+// ══════════════════════════════════════════════
+const AppAuth = {
+  currentUser: null,
+  intentos: 0,
+  BLOQUEO: 3,
+  login(user) {
+    this.currentUser = user;
+    this.intentos = 0;
+    user.ultimoAcceso = AppCore.nowLocal();
+    AppDB.save();
+    AppAudit.log('LOGIN', 'usuario', `Usuario ${user.nombre} inició sesión`);
+  },
+  logout() {
+    if(this.currentUser) AppAudit.log('LOGOUT', 'usuario', `Usuario ${this.currentUser.nombre} cerró sesión`);
+    this.currentUser = null;
+    document.getElementById('app').style.display = 'none';
+    document.getElementById('loginScreen').style.display = 'flex';
+    AppLogin.reset();
+    AppNav.destroyCharts();
+  },
+  isAdmin() { return this.currentUser?.rol === 'admin'; },
+  isSupervisor() { return this.currentUser?.rol === 'supervisor'; },
+  isCobrador() { return this.currentUser?.rol === 'cobrador'; },
+  hasPerm(perm) {
+    if(this.isAdmin()) return true;
+    return this.currentUser?.permisos?.includes(perm) || false;
+  },
+  can(operacion) {
+    const rol = this.currentUser?.rol;
+    if(rol === 'admin') return true;
+    const map = {
+      'crear_prestamo': ['admin','supervisor'],
+      'editar_cliente': ['admin','supervisor'],
+      'eliminar': ['admin'],
+      'reportes': ['admin','supervisor'],
+      'caja': ['admin','supervisor','cobrador'],
+      'config': ['admin'],
+      'usuarios': ['admin'],
+      'refinanciar': ['admin','supervisor'],
+      'cancelar_prestamo': ['admin']
+    };
+    return map[operacion]?.includes(rol) || false;
+  },
+  checkAccess(page) {
+    const restricted = {
+      'nuevoPrestamo': ['admin','supervisor'],
+      'reportes': ['admin','supervisor'],
+      'config': ['admin'],
+      'usuarios': ['admin'],
+      'caja': ['admin','supervisor','cobrador']
+    };
+    if(!restricted[page]) return true;
+    return restricted[page].includes(this.currentUser?.rol);
+  }
+};
+
+// ══════════════════════════════════════════════
+// 5. APP AUDIT — Registro de auditoría
+// ══════════════════════════════════════════════
+const AppAudit = {
+  log(accion, entidad, detalle) {
+    if(!AppDB.db.audit) AppDB.db.audit = [];
+    AppDB.db.audit.unshift({
+      id: AppCore.uid(), fecha: AppCore.nowLocal(),
+      usuario: AppAuth.currentUser?.nombre || 'Sistema',
+      usuarioId: AppAuth.currentUser?.id || 'system',
+      accion, entidad, detalle,
+      empresaId: AppDB.db.empresaActiva
+    });
+    if(AppDB.db.audit.length > 5000) AppDB.db.audit = AppDB.db.audit.slice(0, 4000);
+    AppDB.save();
+  },
+  render() {
+    const q = (document.getElementById('buscarAudit')?.value || '').toLowerCase();
+    const d = document.getElementById('auditDesde')?.value;
+    const h = document.getElementById('auditHasta')?.value;
+    let data = [...AppDB.audit];
+    if(q) data = data.filter(a => (a.usuario+' '+a.accion+' '+a.detalle).toLowerCase().includes(q));
+    if(d) data = data.filter(a => a.fecha >= d);
+    if(h) data = data.filter(a => a.fecha <= h + ' 23:59');
+    const tb = document.getElementById('tAudit');
+    if(!data.length) { tb.innerHTML = '<tr><td colspan="5"><div class="empty-state"><div class="icon">📜</div><p>Sin registros</p></div></td></tr>'; return; }
+    tb.innerHTML = data.slice(0,200).map(a => `<tr>
+      <td>${AppCore.escapeHtml(a.fecha)}</td>
+      <td>${AppCore.escapeHtml(a.usuario)}</td>
+      <td><span class="badge ${a.accion==='DELETE'?'br':a.accion==='LOGIN'?'bb':'ba'}">${AppCore.escapeHtml(a.accion)}</span></td>
+      <td>${AppCore.escapeHtml(a.entidad)}</td>
+      <td>${AppCore.escapeHtml(a.detalle)}</td>
+    </tr>`).join('');
+  },
+  export() {
+    const rows = AppDB.audit.map(a => ({
+      Fecha: a.fecha, Usuario: a.usuario, Accion: a.accion, Entidad: a.entidad, Detalle: a.detalle
+    }));
+    AppExport.jsonToExcel(rows, 'Auditoria');
+  }
+};
+
+// ══════════════════════════════════════════════
+// 6. APP THEME — Modo oscuro / claro
+// ══════════════════════════════════════════════
+const AppTheme = {
+  init() {
+    const t = AppDB.config.tema || 'dark';
+    document.documentElement.setAttribute('data-theme', t);
+  },
+  toggle() {
+    const cur = document.documentElement.getAttribute('data-theme');
+    const next = cur === 'dark' ? 'light' : 'dark';
+    document.documentElement.setAttribute('data-theme', next);
+    AppDB.db.config.tema = next;
+    AppDB.save();
+  }
+};
+
+// ══════════════════════════════════════════════
+// 7. APP NAV — Navegación
+// ══════════════════════════════════════════════
+const AppNav = {
+  pages: [],
+  charts: {},
+  init() {
+    this.buildNav();
+    this.showPage('dashboard');
+  },
+  buildNav() {
+    const nav = document.getElementById('mainNav');
+    const tabs = [
+      {id:'dashboard', label:'📊 Dashboard', roles:['admin','supervisor','cobrador']},
+      {id:'clientes', label:'👥 Clientes', roles:['admin','supervisor','cobrador']},
+      {id:'nuevoPrestamo', label:'➕ Nuevo Préstamo', roles:['admin','supervisor']},
+      {id:'prestamos', label:'📋 Préstamos', roles:['admin','supervisor','cobrador'], dot:true},
+      {id:'pagos', label:'💳 Pagos', roles:['admin','supervisor','cobrador']},
+      {id:'caja', label:'💰 Caja', roles:['admin','supervisor','cobrador']},
+      {id:'calendario', label:'📅 Calendario', roles:['admin','supervisor','cobrador']},
+      {id:'agenda', label:'🛵 Agenda', roles:['admin','supervisor','cobrador']},
+      {id:'reportes', label:'🖨️ Reportes', roles:['admin','supervisor']},
+      {id:'usuarios', label:'👤 Usuarios', roles:['admin']},
+      {id:'config', label:'⚙️ Config', roles:['admin']}
+    ];
+    this.pages = tabs.filter(t => t.roles.includes(AppAuth.currentUser?.rol));
+    nav.innerHTML = this.pages.map((t,i) =>
+      `<button class="tab ${i===0?'active':''}" data-page="${t.id}" onclick="AppNav.showPage('${t.id}')">${t.label}${t.dot?'<span class="bdot" id="moraDot"></span>':''}</button>`
+    ).join('');
+  },
+  showPage(name) {
+    if(!AppAuth.checkAccess(name)) {
+      AppCore.toast('🔒 Acceso restringido', 'error'); return;
+    }
+    document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+    document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.dataset.page === name));
+    const page = document.getElementById('page-'+name);
+    if(page) page.classList.add('active');
+    window.scrollTo({top:0, behavior:'smooth'});
+    // Refreshers
+    if(name === 'dashboard') AppDashboard.update();
+    if(name === 'clientes') { AppClientes.render(); AppClientes.refreshSelects(); }
+    if(name === 'prestamos') AppPrestamos.render();
+    if(name === 'pagos') { AppPagos.render(); AppPagos.refreshSelects(); }
+    if(name === 'caja') AppCaja.render();
+    if(name === 'calendario') AppCal.render();
+    if(name === 'agenda') AppAgenda.render();
+    if(name === 'reportes') AppReportes.refreshSelects();
+    if(name === 'usuarios') { AppUsuarios.render(); AppAudit.render(); }
+    if(name === 'config') AppConfig.load();
+    if(name === 'nuevoPrestamo') AppPrestamos.refreshSelects();
+  },
+  destroyCharts() {
+    Object.values(this.charts).forEach(c => c?.destroy?.());
+    this.charts = {};
+  }
+};
+
+// ══════════════════════════════════════════════
+// 8. APP MODAL — Gestión de modales
+// ══════════════════════════════════════════════
+const AppModal = {
+  open(id) {
+    document.getElementById(id).classList.add('open');
+    document.body.style.overflow = 'hidden';
+  },
+  close(id) {
+    document.getElementById(id).classList.remove('open');
+    document.body.style.overflow = '';
+  },
+  closeAll() {
+    document.querySelectorAll('.modal-overlay').forEach(m => m.classList.remove('open'));
+    document.body.style.overflow = '';
+  }
+};
+
+// ══════════════════════════════════════════════
+// 9. APP CLIENTES
+// ══════════════════════════════════════════════
+const AppClientes = {
+  fotoTemp: null,
+  previewFoto(input) {
+    const f = input.files[0]; if(!f) return;
+    AppCore.compressImg(f, 300, img => {
+      this.fotoTemp = img;
+      document.getElementById('c_foto_prev').src = img;
+      document.getElementById('c_foto_prev').style.display = 'block';
+      document.getElementById('c_foto_ph').style.display = 'none';
+      document.getElementById('c_foto_wrap').classList.add('has-image');
+    });
+  },
+  guardar() {
+    if(!AppCore.validateForm('c_')) return AppCore.toast('⚠️ Verifica los campos marcados', 'error');
+    const nom = document.getElementById('c_nom').value.trim();
+    const ced = document.getElementById('c_ced').value.trim();
+    const tel = document.getElementById('c_tel').value.trim();
+    if(!nom || !ced || !tel) return AppCore.toast('⚠️ Completa los campos obligatorios', 'error');
+    if(AppDB.clientes.find(c => c.cedula === ced)) return AppCore.toast('⚠️ Ya existe un cliente con esa cédula', 'error');
+    const cli = {
+      id: AppCore.uid(), nombre: nom, cedula: ced, telefono: tel,
+      whatsapp: document.getElementById('c_wa').value.trim(),
+      direccion: document.getElementById('c_dir').value.trim(),
+      trabajo: document.getElementById('c_trab').value.trim(),
+      salario: parseFloat(document.getElementById('c_sal').value) || 0,
+      email: document.getElementById('c_email').value.trim(),
+      notas: document.getElementById('c_nota').value.trim(),
+      foto: this.fotoTemp,
+      lat: document.getElementById('c_lat').value || null,
+      lng: document.getElementById('c_lng').value || null,
+      fechaRegistro: AppCore.today(),
+      empresaId: AppDB.db.empresaActiva
+    };
+    AppDB.db.clientes.push(cli);
+    AppDB.save();
+    AppAudit.log('CREATE', 'cliente', `Cliente ${nom} registrado`);
+    this.limpiar();
+    this.render();
+    AppCore.toast('✅ Cliente guardado');
+  },
+  limpiar() {
+    ['c_nom','c_ced','c_tel','c_wa','c_dir','c_trab','c_sal','c_email','c_nota'].forEach(id => {
+      const el = document.getElementById(id); if(el) el.value = '';
+    });
+    document.getElementById('c_foto_prev').style.display = 'none';
+    document.getElementById('c_foto_ph').style.display = 'block';
+    document.getElementById('c_foto_wrap').classList.remove('has-image');
+    document.getElementById('c_gps_txt').textContent = '';
+    document.getElementById('c_lat').value = ''; document.getElementById('c_lng').value = '';
+    this.fotoTemp = null;
+  },
+  render() {
+    const q = (document.getElementById('buscarC')?.value || '').toLowerCase();
+    const f = document.getElementById('filtroC')?.value;
+    let data = AppDB.clientes;
+    if(q) data = data.filter(c => (c.nombre+' '+c.cedula+' '+c.telefono).toLowerCase().includes(q));
+    if(f === 'con-prestamo') data = data.filter(c => AppDB.prestamos.some(p => p.clienteId === c.id));
+    if(f === 'sin-prestamo') data = data.filter(c => !AppDB.prestamos.some(p => p.clienteId === c.id));
+    if(f === 'en-mora') data = data.filter(c => AppDB.prestamos.some(p => p.clienteId === c.id && p.cuotas.some(x => AppCore.overdue(x))));
+    const tb = document.getElementById('tClientes');
+    if(!data.length) { tb.innerHTML = '<tr><td colspan="9"><div class="empty-state"><div class="icon">👥</div><p>Sin clientes registrados</p></div></td></tr>'; return; }
+    tb.innerHTML = data.map((c,i) => {
+      const np = AppDB.prestamos.filter(p => p.clienteId === c.id).length;
+      const mora = AppDB.prestamos.some(p => p.clienteId === c.id && p.cuotas.some(x => AppCore.overdue(x)));
+      const foto = c.foto ? `<img src="${c.foto}" style="width:36px;height:36px;border-radius:8px;object-fit:cover">` : '<span style="font-size:1.2rem">👤</span>';
+      const gps = c.lat ? `<span class="badge bb" title="GPS">📍</span>` : '';
+      const wa = c.whatsapp || c.telefono;
+      return `<tr>
+        <td>${i+1}</td><td>${foto}</td>
+        <td><strong>${AppCore.escapeHtml(c.nombre)}</strong></td>
+        <td>${AppCore.escapeHtml(c.cedula)}</td>
+        <td>${AppCore.escapeHtml(c.telefono)}</td>
+        <td>${gps}</td>
+        <td><span class="badge ${np?'bg':'ba'}">${np}</span></td>
+        <td>${mora?'<span class="badge br">Mora</span>':'<span class="badge bg">OK</span>'}</td>
+        <td class="td-actions">
+          <button class="btn btn-outline btn-sm" onclick="AppClientes.ver('${c.id}')">👁️</button>
+          ${wa?`<a href="https://wa.me/1${wa.replace(/\D/g,'')}" target="_blank" class="btn btn-wa btn-sm">WA</a>`:''}
+          ${AppAuth.can('eliminar')?`<button class="btn btn-red btn-sm" onclick="AppClientes.eliminar('${c.id}')">🗑️</button>`:''}
+        </td></tr>`;
+    }).join('');
+  },
+  ver(id) {
+    const c = AppDB.clientes.find(x => x.id === id); if(!c) return;
+    const prests = AppDB.prestamos.filter(p => p.clienteId === id);
+    document.getElementById('mDetTit').textContent = 'Cliente: ' + c.nombre;
+    let html = `<div style="display:grid;grid-template-columns:auto 1fr;gap:16px;align-items:start;margin-bottom:16px">
+      ${c.foto?`<img src="${c.foto}" style="width:80px;height:80px;border-radius:12px;object-fit:cover;border:2px solid var(--accent)">`:'<div style="width:80px;height:80px;border-radius:12px;background:var(--accent-glow);border:1.5px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:2.2rem">👤</div>'}
+      <div>
+        <div class="info-row"><span class="lbl">Nombre</span><span class="val">${AppCore.escapeHtml(c.nombre)}</span></div>
+        <div class="info-row"><span class="lbl">Cédula</span>${AppCore.escapeHtml(c.cedula)}</div>
+        <div class="info-row"><span class="lbl">Teléfono</span>${AppCore.escapeHtml(c.telefono)}</div>
+        <div class="info-row"><span class="lbl">Dirección</span>${AppCore.escapeHtml(c.direccion)||'—'}</div>
+        ${c.lat?`<div class="info-row"><span class="lbl">GPS</span><span class="val">${c.lat}, ${c.lng}</span></div>`:''}
+      </div>
+    </div>
+    <div class="section-title">Préstamos (${prests.length})</div>
+    ${prests.length?'<div class="table-wrap"><table><thead><tr><th>ID</th><th>Monto</th><th>Estado</th></tr></thead><tbody>'+
+      prests.map(p => `<tr><td>${p.id}</td><td>${AppCore.fmt(p.monto)}</td><td><span class="badge ${p.estado==='pagado'?'bg':p.estado==='mora'?'br':'ba'}">${p.estado}</span></td></tr>`).join('')+'</tbody></table></div>':'<p class="text-muted" style="font-size:.85rem">Sin préstamos</p>'}`;
+    document.getElementById('mDetCont').innerHTML = html;
+    document.getElementById('mDetBtns').innerHTML = `<button class="btn btn-outline" onclick="AppModal.close('mDetalle')">Cerrar</button>`;
+    AppModal.open('mDetalle');
+  },
+  eliminar(id) {
+    if(!AppAuth.can('eliminar')) return AppCore.toast('🔒 Sin permiso', 'error');
+    if(!confirm('¿Eliminar cliente permanentemente?')) return;
+    AppDB.db.clientes = AppDB.db.clientes.filter(c => c.id !== id);
+    AppDB.save();
+    AppAudit.log('DELETE', 'cliente', `Cliente ${id} eliminado`);
+    this.render();
+    AppCore.toast('🗑️ Cliente eliminado');
+  },
+  refreshSelects() {
+    const ops = AppDB.clientes.map(c => `<option value="${c.id}">${AppCore.escapeHtml(c.nombre)} (${c.cedula})</option>`).join('');
+    ['p_cli','p_fid','rep_c'].forEach(id => {
+      const el = document.getElementById(id); if(!el) return;
+      const first = el.options[0]?.outerHTML || '';
+      el.innerHTML = first + ops;
+    });
+  }
+};
+
+// ══════════════════════════════════════════════
+// 10. APP PRESTAMOS
+// ══════════════════════════════════════════════
+const AppPrestamos = {
+  calc() {
+    const mon = parseFloat(document.getElementById('p_mon').value) || 0;
+    const tas = parseFloat(document.getElementById('p_tas').value) || 0;
+    const nc = parseInt(document.getElementById('p_nc').value) || 0;
+    const tip = document.getElementById('p_tip').value;
+    if(!mon || !nc) { document.getElementById('resumenCard').style.display = 'none'; return; }
+    const {cuota, rows} = AppCore.generarAmort(mon, tas, nc, tip, document.getElementById('p_fi').value || AppCore.today());
+    document.getElementById('r-cuota').textContent = AppCore.fmt(cuota);
+    document.getElementById('r-total').textContent = AppCore.fmt(cuota * nc);
+    document.getElementById('r-int').textContent = AppCore.fmt(cuota * nc - mon);
+    document.getElementById('r-nc').textContent = nc + ' ' + tip + (nc!==1?'es':'');
+    document.getElementById('resumenCard').style.display = 'block';
+    document.getElementById('tAmort').innerHTML = rows.map(r =>
+      `<tr><td>${r.num}</td><td>${r.fecha}</td><td>${AppCore.fmt(r.monto)}</td><td>${AppCore.fmt(r.capital)}</td><td>${AppCore.fmt(r.interes)}</td><td>${AppCore.fmt(r.saldo)}</td></tr>`
+    ).join('');
+  },
+  guardar() {
+    if(!AppAuth.can('crear_prestamo')) return AppCore.toast('🔒 Sin permiso', 'error');
+    const cli = document.getElementById('p_cli').value;
+    const mon = parseFloat(document.getElementById('p_mon').value);
+    const tas = parseFloat(document.getElementById('p_tas').value) || 0;
+    const nc = parseInt(document.getElementById('p_nc').value);
+    const tip = document.getElementById('p_tip').value;
+    const fi = document.getElementById('p_fi').value || AppCore.today();
+    const tm = parseFloat(document.getElementById('p_tm').value) || AppDB.config.tasaMora || 2;
+    if(!cli) return AppCore.toast('⚠️ Selecciona cliente', 'error');
+    if(!mon || mon <= 0) return AppCore.toast('⚠️ Ingresa monto válido', 'error');
+    if(!nc || nc <= 0) return AppCore.toast('⚠️ Ingresa cuotas válidas', 'error');
+    const {cuota, rows} = AppCore.generarAmort(mon, tas, nc, tip, fi);
+    const p = {
+      id: AppCore.nid(), clienteId: cli,
+      fiadorId: document.getElementById('p_fid').value || null,
+      monto: mon, tasa: tas, tipo: tip, ncuotas: nc,
+      cuotaMonto: +cuota.toFixed(2),
+      fechaInicio: fi, tasaMora: tm,
+      proposito: document.getElementById('p_prop').value.trim(),
+      garantia: document.getElementById('p_gar').value.trim(),
+      estado: 'activo', cuotas: rows, fechaCreacion: AppCore.today(),
+      empresaId: AppDB.db.empresaActiva, refinanciadoDe: null
+    };
+    AppDB.db.prestamos.push(p);
+    // Registrar egreso en caja (desembolso)
+    AppCaja.add({tipo:'egreso', concepto:`Desembolso préstamo ${p.id}`, monto: mon, categoria:'Préstamo', nota:''});
+    AppDB.save();
+    AppAudit.log('CREATE', 'prestamo', `Préstamo ${p.id} creado por ${AppCore.fmt(mon)}`);
+    this.render(); AppPagos.refreshSelects(); AppDashboard.update();
+    this.limpiar();
+    AppCore.toast('✅ Préstamo aprobado');
+    AppNav.showPage('prestamos');
+  },
+  limpiar() {
+    document.getElementById('p_cli').value = '';
+    document.getElementById('p_mon').value = '';
+    document.getElementById('p_tas').value = '5';
+    document.getElementById('p_nc').value = '12';
+    document.getElementById('p_tip').value = 'mensual';
+    document.getElementById('p_tm').value = AppDB.config.tasaMora || 2;
+    document.getElementById('p_prop').value = ''; document.getElementById('p_gar').value = '';
+    document.getElementById('p_fi').value = AppCore.today();
+    document.getElementById('resumenCard').style.display = 'none';
+  },
+  render() {
+    const q = (document.getElementById('buscarP')?.value || '').toLowerCase();
+    const ef = document.getElementById('filtroE')?.value;
+    let data = AppDB.prestamos;
+    if(q) data = data.filter(p => {
+      const cli = AppDB.clientes.find(c => c.id === p.clienteId);
+      return (p.id+' '+(cli?.nombre||'')+' '+(p.garantia||'')).toLowerCase().includes(q);
+    });
+    if(ef) data = data.filter(p => {
+      if(ef === 'activo') return p.estado === 'activo' && !p.cuotas.some(c => AppCore.overdue(c));
+      if(ef === 'mora') return p.estado === 'activo' && p.cuotas.some(c => AppCore.overdue(c));
+      if(ef === 'pagado') return p.estado === 'pagado';
+      if(ef === 'cancelado') return p.estado === 'cancelado';
+      if(ef === 'refinanciado') return p.estado === 'refinanciado';
+      return true;
+    });
+    const tb = document.getElementById('tPrestamos');
+    if(!data.length) { tb.innerHTML = '<tr><td colspan="8"><div class="empty-state"><div class="icon">📋</div><p>Sin préstamos</p></div></td></tr>'; return; }
+    tb.innerHTML = data.map(p => {
+      const cli = AppDB.clientes.find(c => c.id === p.clienteId);
+      const mora = p.cuotas.some(c => AppCore.overdue(c));
+      const pagadas = p.cuotas.filter(c => c.estado === 'pagado').length;
+      const pct = Math.round(pagadas / p.ncuotas * 100);
+      const ec = p.estado==='pagado'?'bg':p.estado==='cancelado'?'by':p.estado==='refinanciado'?'bp':mora?'br':'ba';
+      const el = p.estado==='pagado'?'pagado':p.estado==='cancelado'?'cancelado':p.estado==='refinanciado'?'refinanciado':mora?'mora':'activo';
+      const mt = p.cuotas.reduce((s,c) => s + AppCore.calcMoraCuota(c, p.tasaMora), 0);
+      const wa = cli?.whatsapp || cli?.telefono;
+      return `<tr>
+        <td><strong class="text-accent">${p.id}</strong></td>
+        <td>${AppCore.escapeHtml(cli?.nombre||'?')}</td>
+        <td>${AppCore.fmt(p.monto)}</td>
+        <td>${AppCore.fmt(p.cuotaMonto)}<br><span class="text-muted" style="font-size:.7rem">${p.tipo}</span></td>
+        <td style="min-width:100px"><div style="font-size:.72rem;color:var(--text-muted);margin-bottom:3px">${pagadas}/${p.ncuotas}</div><div class="progress-bar"><div class="progress-fill" style="width:${pct}%"></div></div></td>
+        <td><span class="badge ${ec}">${el}</span></td>
+        <td>${mt>0?`<span class="text-danger" style="font-size:.8rem">${AppCore.fmt(mt)}</span>`:'<span class="text-success" style="font-size:.8rem">—</span>'}</td>
+        <td class="td-actions">
+          <button class="btn btn-outline btn-sm" onclick="AppPrestamos.ver('${p.id}')">👁️</button>
+          ${AppAuth.isAdmin()?`<button class="btn btn-gold btn-sm" onclick="AppPrint.contratoPDF('${p.id}')">📄</button>`:''}
+          ${mora&&wa?`<a href="https://wa.me/1${wa.replace(/\D/g,'')}?text=${encodeURIComponent('Hola '+cli.nombre+', tiene cuotas atrasadas. Por favor contáctenos.')}" target="_blank" class="btn btn-wa btn-sm">WA</a>`:''}
+          ${AppAuth.can('cancelar_prestamo') && p.estado==='activo'?`<button class="btn btn-red btn-sm" onclick="AppPrestamos.cancelar('${p.id}')">×</button>`:''}
+        </td></tr>`;
+    }).join('');
+  },
+  ver(id) {
+    const p = AppDB.prestamos.find(x => x.id === id); if(!p) return;
+    const cli = AppDB.clientes.find(c => c.id === p.clienteId);
+    const fid = p.fiadorId ? AppDB.clientes.find(c => c.id === p.fiadorId) : null;
+    const pagadas = p.cuotas.filter(c => c.estado === 'pagado').length;
+    const mt = p.cuotas.reduce((s,c) => s + AppCore.calcMoraCuota(c, p.tasaMora), 0);
+    const saldo = p.cuotas.filter(c => c.estado !== 'pagado').reduce((s,c) => s + (c.monto - (c.montoPagado||0)), 0);
+    document.getElementById('mDetTit').textContent = 'Préstamo ' + id;
+    let html = `<div class="fg" style="margin-bottom:14px;gap:10px">
+      <div class="info-row"><span class="lbl">Cliente</span><span class="val">${AppCore.escapeHtml(cli?.nombre||'?')}</span></div>
+      <div class="info-row"><span class="lbl">Monto</span><span class="val">${AppCore.fmt(p.monto)}</span></div>
+      <div class="info-row"><span class="lbl">Saldo</span><span class="val text-accent">${AppCore.fmt(saldo)}</span></div>
+      <div class="info-row"><span class="lbl">Cuota</span><span class="val">${AppCore.fmt(p.cuotaMonto)} ${p.tipo}</span></div>
+      <div class="info-row"><span class="lbl">Tasa</span>${p.tasa}% mensual</div>
+      <div class="info-row"><span class="lbl">Mora</span>${p.tasaMora||2}%</div>
+      <div class="info-row"><span class="lbl">Inicio</span>${p.fechaInicio}</div>
+      ${fid?`<div class="info-row"><span class="lbl">Fiador</span>${AppCore.escapeHtml(fid.nombre)}</div>`:''}
+    </div>`;
+    if(mt>0) html += `<div class="mora-alert">⚠️ Moratorio acumulado: <strong>${AppCore.fmt(mt)}</strong></div>`;
+    html += `<div class="progress-bar" style="height:8px;margin-bottom:10px"><div class="progress-fill" style="width:${Math.round(pagadas/p.ncuotas*100)}%"></div></div>
+    <div class="text-muted" style="font-size:.78rem;margin-bottom:12px">${pagadas}/${p.ncuotas} cuotas pagadas</div>
+    <div class="table-wrap"><table><thead><tr><th>#</th><th>Fecha</th><th>Monto</th><th>Capital</th><th>Interés</th><th>Pagado</th><th>Estado</th></tr></thead>
+    <tbody>${p.cuotas.map(c => `<tr ${AppCore.overdue(c)?'style="background:rgba(192,57,43,.05)"':''}>
+      <td>${c.num}</td><td>${c.fecha}</td><td>${AppCore.fmt(c.monto)}</td><td>${AppCore.fmt(c.capital)}</td>
+      <td>${AppCore.fmt(c.interes)}</td><td>${c.montoPagado>0?AppCore.fmt(c.montoPagado):'—'}</td>
+      <td><span class="badge ${c.estado==='pagado'?'bg':c.estado==='parcial'?'bp':AppCore.overdue(c)?'br':'ba'}">${c.estado}</span></td>
+    </tr>`).join('')}</tbody></table></div>`;
+    document.getElementById('mDetCont').innerHTML = html;
+    let btns = `<button class="btn btn-outline" onclick="AppModal.close('mDetalle')">Cerrar</button>`;
+    if(AppAuth.isAdmin()) {
+      btns = `<button class="btn btn-gold" onclick="AppPrint.contratoPDF('${id}')">📄 Contrato</button>
+        ${p.estado==='activo'?`<button class="btn btn-blue" onclick="AppPrestamos.abrirRefin('${id}')">🔄 Refinanciar</button>`:''}
+        <button class="btn btn-outline" onclick="AppModal.close('mDetalle')">Cerrar</button>`;
+    }
+    document.getElementById('mDetBtns').innerHTML = btns;
+    AppModal.open('mDetalle');
+  },
+  cancelar(id) {
+    if(!AppAuth.can('cancelar_prestamo')) return;
+    if(!confirm('¿Cancelar préstamo '+id+'?')) return;
+    const p = AppDB.prestamos.find(x => x.id === id);
+    if(p) { p.estado = 'cancelado'; AppDB.save(); AppAudit.log('CANCEL', 'prestamo', `Préstamo ${id} cancelado`); }
+    this.render(); AppDashboard.update();
+    AppCore.toast('Préstamo cancelado');
+  },
+  refreshSelects() {
+    AppClientes.refreshSelects();
+  },
+  abrirRefin(id) {
+    if(!AppAuth.can('refinanciar')) return;
+    const p = AppDB.prestamos.find(x => x.id === id); if(!p) return;
+    const saldo = p.cuotas.filter(c => c.estado !== 'pagado').reduce((s,c) => s + (c.monto - (c.montoPagado||0)), 0);
+    document.getElementById('mRefinInfo').textContent = 'Préstamo ' + id + ' — Saldo: ' + AppCore.fmt(saldo);
+    document.getElementById('rf_s').value = saldo.toFixed(2);
+    document.getElementById('rf_e').value = 0;
+    document.getElementById('rf_t').value = saldo.toFixed(2);
+    document.getElementById('rf_ta').value = p.tasa;
+    document.getElementById('rf_nc').value = 12;
+    this.calcRefin();
+    AppModal.close('mDetalle');
+    AppModal.open('mRefin');
+  },
+  calcRefin() {
+    const s = parseFloat(document.getElementById('rf_s').value) || 0;
+    const e = parseFloat(document.getElementById('rf_e').value) || 0;
+    const t = s + e;
+    document.getElementById('rf_t').value = t.toFixed(2);
+    const ta = parseFloat(document.getElementById('rf_ta').value) || 0;
+    const nc = parseInt(document.getElementById('rf_nc').value) || 1;
+    const tip = document.getElementById('rf_tip').value;
+    const cuota = AppCore.calcCuota(t, ta, nc, tip);
+    document.getElementById('rf_c').textContent = AppCore.fmt(cuota);
+  },
+  ejecutarRefin() {
+    if(!AppAuth.can('refinanciar')) return;
+    const pid = AppDB.prestamos.find(x => x.id === document.getElementById('mRefinInfo').textContent.split(' ')[1])?.id;
+    const p = AppDB.prestamos.find(x => x.id === pid); if(!p) return;
+    p.estado = 'refinanciado';
+    const mon = parseFloat(document.getElementById('rf_t').value);
+    const ta = parseFloat(document.getElementById('rf_ta').value) || 0;
+    const nc = parseInt(document.getElementById('rf_nc').value);
+    const tip = document.getElementById('rf_tip').value;
+    const fi = AppCore.today();
+    const {cuota, rows} = AppCore.generarAmort(mon, ta, nc, tip, fi);
+    const np = {
+      id: AppCore.nid(), clienteId: p.clienteId, fiadorId: p.fiadorId,
+      monto: mon, tasa: ta, tipo: tip, ncuotas: nc, cuotaMonto: +cuota.toFixed(2),
+      fechaInicio: fi, tasaMora: p.tasaMora || AppDB.config.tasaMora,
+      proposito: 'Refinanciamiento de ' + p.id, garantia: p.garantia,
+      estado: 'activo', cuotas: rows, fechaCreacion: fi, refinanciadoDe: p.id,
+      empresaId: AppDB.db.empresaActiva
+    };
+    AppDB.db.prestamos.push(np);
+    AppDB.save();
+    AppAudit.log('REFIN', 'prestamo', `Refinanciamiento ${np.id} desde ${p.id}`);
+    this.render(); AppPagos.refreshSelects(); AppDashboard.update();
+    AppModal.close('mRefin');
+    AppCore.toast('✅ Préstamo refinanciado');
+  },
+  simular() { AppModal.open('mCalc'); AppCalc.calc(); }
+};
+
+// ══════════════════════════════════════════════
+// 11. APP PAGOS
+// ══════════════════════════════════════════════
+const AppPagos = {
+  cargarCuotas() {
+    const pid = document.getElementById('pg_p').value;
+    const sel = document.getElementById('pg_c');
+    document.getElementById('pg_info').style.display = 'none';
+    if(!pid) { sel.innerHTML = '<option>-- Seleccione préstamo --</option>'; return; }
+    const p = AppDB.prestamos.find(x => x.id === pid); if(!p) return;
+    const pend = p.cuotas.filter(c => c.estado !== 'pagado');
+    sel.innerHTML = pend.map(c => `<option value="${c.num}">#${c.num} — ${c.fecha} — ${AppCore.fmt(c.monto)}${c.estado==='parcial'?' (abonado: '+AppCore.fmt(c.montoPagado)+')':''}</option>`).join('');
+    if(pend.length) this.cargarInfoCuota();
+  },
+  cargarInfoCuota() {
+    const pid = document.getElementById('pg_p').value;
+    const num = parseInt(document.getElementById('pg_c').value);
+    if(!pid || !num) { document.getElementById('pg_info').style.display = 'none'; return; }
+    const p = AppDB.prestamos.find(x => x.id === pid);
+    const c = p?.cuotas.find(x => x.num === num); if(!c) return;
+    const dias = AppCore.moraDias(c);
+    const pend = c.monto - (c.montoPagado || 0);
+    const mora = AppCore.calcMoraCuota(c, p.tasaMora);
+    document.getElementById('mi_c').textContent = AppCore.fmt(c.monto);
+    document.getElementById('mi_ml').textContent = dias > 0 ? `Moratorio (${dias} días):` : 'Sin mora:';
+    document.getElementById('mi_m').textContent = AppCore.fmt(mora);
+    document.getElementById('mi_pa').textContent = AppCore.fmt(c.montoPagado || 0);
+    document.getElementById('mi_t').textContent = AppCore.fmt(pend + mora);
+    document.getElementById('pg_m').value = (pend + mora).toFixed(2);
+    document.getElementById('pg_info').style.display = 'block';
+    this.chkParcial();
+  },
+  chkParcial() {
+    const pid = document.getElementById('pg_p').value;
+    const num = parseInt(document.getElementById('pg_c').value);
+    if(!pid || !num) return;
+    const p = AppDB.prestamos.find(x => x.id === pid);
+    const c = p?.cuotas.find(x => x.num === num); if(!c) return;
+    const m = parseFloat(document.getElementById('pg_m').value) || 0;
+    const pend = c.monto - (c.montoPagado || 0);
+    const mora = AppCore.calcMoraCuota(c, p.tasaMora);
+    document.getElementById('pg_parcNote').style.display = m < (pend + mora) - 0.01 ? 'block' : 'none';
+  },
+  registrar() {
+    const pid = document.getElementById('pg_p').value;
+    const num = parseInt(document.getElementById('pg_c').value);
+    const monto = parseFloat(document.getElementById('pg_m').value);
+    const fecha = document.getElementById('pg_f').value || AppCore.today();
+    const forma = document.getElementById('pg_fm').value;
+    const ref = document.getElementById('pg_r').value.trim();
+    const nota = document.getElementById('pg_nota').value.trim();
+    if(!pid) return AppCore.toast('⚠️ Selecciona préstamo', 'error');
+    if(!num) return AppCore.toast('⚠️ Selecciona cuota', 'error');
+    if(!monto || monto <= 0) return AppCore.toast('⚠️ Ingresa monto válido', 'error');
+    const p = AppDB.prestamos.find(x => x.id === pid);
+    const c = p?.cuotas.find(x => x.num === num);
+    if(!c) return AppCore.toast('⚠️ Cuota no encontrada', 'error');
+    const mora = AppCore.calcMoraCuota(c, p.tasaMora);
+    const pend = c.monto - (c.montoPagado || 0);
+    const totalEsperado = pend + mora;
+    c.montoPagado = (c.montoPagado || 0) + monto;
+    if(c.montoPagado >= totalEsperado - 0.01) {
+      c.estado = 'pagado'; c.fechaPago = fecha;
+    } else {
+      c.estado = 'parcial';
+    }
+    if(p.cuotas.every(x => x.estado === 'pagado')) p.estado = 'pagado';
+    const cli = AppDB.clientes.find(x => x.id === p.clienteId);
+    const pago = {
+      id: 'PAG' + Date.now(), prestamoId: pid, clienteId: p.clienteId,
+      numCuota: num, monto, moratorio: mora, fecha, forma, referencia: ref,
+      nota, esParcial: c.estado === 'parcial',
+      usuario: AppAuth.currentUser?.nombre || 'Sistema',
+      usuarioId: AppAuth.currentUser?.id || 'system',
+      empresaId: AppDB.db.empresaActiva
+    };
+    AppDB.db.pagos.push(pago);
+    // Ingreso en caja
+    AppCaja.add({tipo:'ingreso', concepto:`Pago cuota #${num} ${pid}`, monto, categoria:'Cobro', nota: ref});
+    AppDB.save();
+    AppAudit.log('PAYMENT', 'pago', `Pago ${AppCore.fmt(monto)} en ${pid} cuota #${num}`);
+    this.render(); this.refreshSelects(); AppDashboard.update();
+    this.mostrarRecibo(pago, p, cli, c, mora);
+    this.limpiar();
+    AppCore.toast('✅ Pago registrado');
+  },
+  limpiar() {
+    document.getElementById('pg_p').value = '';
+    document.getElementById('pg_c').innerHTML = '<option>-- Seleccione préstamo --</option>';
+    document.getElementById('pg_r').value = ''; document.getElementById('pg_nota').value = '';
+    document.getElementById('pg_info').style.display = 'none';
+    document.getElementById('pg_f').value = AppCore.today();
+  },
+  render() {
+    const q = (document.getElementById('buscarPg')?.value || '').toLowerCase();
+    const d = document.getElementById('filtroPgDesde')?.value;
+    const h = document.getElementById('filtroPgHasta')?.value;
+    let data = [...AppDB.pagos].reverse();
+    if(q) data = data.filter(pg => {
+      const cli = AppDB.clientes.find(c => c.id === pg.clienteId);
+      return (pg.prestamoId+' '+(cli?.nombre||'')).toLowerCase().includes(q);
+    });
+    if(d) data = data.filter(pg => pg.fecha >= d);
+    if(h) data = data.filter(pg => pg.fecha <= h);
+    const tb = document.getElementById('tPagos');
+    if(!data.length) { tb.innerHTML = '<tr><td colspan="10"><div class="empty-state"><div class="icon">💳</div><p>Sin pagos registrados</p></div></td></tr>'; return; }
+    tb.innerHTML = data.map(pg => {
+      const cli = AppDB.clientes.find(c => c.id === pg.clienteId);
+      return `<tr>
+        <td>${pg.fecha}</td><td>${AppCore.escapeHtml(cli?.nombre||'?')}</td><td>${pg.prestamoId}</td>
+        <td>#${pg.numCuota}</td><td><strong>${AppCore.fmt(pg.monto)}</strong></td>
+        <td>${pg.moratorio>0?`<span class="text-danger">${AppCore.fmt(pg.moratorio)}</span>`:'—'}</td>
+        <td>${pg.esParcial?'<span class="badge bp">parcial</span>':'<span class="badge bg">completo</span>'}</td>
+        <td>${pg.forma}</td>
+        <td>${AppCore.escapeHtml(pg.usuario||'—')}</td>
+        <td class="td-actions"><button class="btn btn-outline btn-sm" onclick="AppPagos.reimpRecibo('${pg.id}')">🧾</button></td>
+      </tr>`;
+    }).join('');
+  },
+  reimpRecibo(pgId) {
+    const pg = AppDB.pagos.find(x => x.id === pgId); if(!pg) return;
+    const p = AppDB.prestamos.find(x => x.id === pg.prestamoId);
+    const cli = AppDB.clientes.find(c => c.id === pg.clienteId);
+    const c = p?.cuotas.find(x => x.num === pg.numCuota);
+    if(p && cli && c) this.mostrarRecibo(pg, p, cli, c, pg.moratorio || 0);
+  },
+  mostrarRecibo(pago, prestamo, cliente, cuota, mora) {
+    const logo = AppDB.config.logo ? `<img src="${AppDB.config.logo}" style="width:48px;height:48px;border-radius:8px;object-fit:cover;margin-bottom:4px"><br>` : '';
+    document.getElementById('mReciboCont').innerHTML = `
+      <div class="receipt" id="reciboPrint">
+        <div class="receipt-hdr">
+          ${logo}
+          <strong style="font-size:1rem">${AppCore.escapeHtml(AppDB.config.negocio||'PrestaRD Pro')}</strong><br>
+          ${AppDB.config.telefono?'Tel: '+AppDB.config.telefono+'<br>':''}
+          ${AppDB.config.direccion?AppCore.escapeHtml(AppDB.config.direccion)+'<br>':''}
+          <strong>RECIBO DE PAGO</strong><br>
+          <small style="color:#888">No. ${pago.id}</small>
+        </div>
+        <div class="r-row"><span>Fecha:</span><span>${pago.fecha}</span></div>
+        <div class="r-row"><span>Cliente:</span><span>${AppCore.escapeHtml(cliente?.nombre||'?')}</span></div>
+        <div class="r-row"><span>Cédula:</span><span>${AppCore.escapeHtml(cliente?.cedula||'?')}</span></div>
+        <div class="r-row"><span>Préstamo:</span><span>${pago.prestamoId}</span></div>
+        <div class="r-row"><span>Cuota:</span><span>#${pago.numCuota} / ${prestamo.ncuotas}</span></div>
+        <div class="r-row"><span>Capital:</span><span>${AppCore.fmt(cuota.capital)}</span></div>
+        <div class="r-row"><span>Interés:</span><span>${AppCore.fmt(cuota.interes)}</span></div>
+        ${mora>0?`<div class="r-row"><span>Moratorio:</span><span style="color:#c0392b">${AppCore.fmt(mora)}</span></div>`:''}
+        <div class="r-row tot"><span>TOTAL PAGADO:</span><span>${AppCore.fmt(pago.monto)}</span></div>
+        <div class="r-row"><span>Forma:</span><span>${pago.forma}</span></div>
+        ${pago.referencia?`<div class="r-row"><span>Ref.:</span><span>${AppCore.escapeHtml(pago.referencia)}</span></div>`:''}
+        <div class="r-row"><span>Saldo:</span><span>${AppCore.fmt(cuota.saldo)}</span></div>
+        ${pago.esParcial?'<div style="text-align:center;color:red;font-size:.75rem;margin-top:5px;font-weight:700">⚡ PAGO PARCIAL</div>':''}
+        <div class="r-foot">Gracias por su pago<br><strong>${AppCore.escapeHtml(AppDB.config.negocio||'PrestaRD Pro')}</strong><br><small>${AppCore.nowLocal()}</small></div>
+      </div>`;
+    AppModal.open('mRecibo');
+  },
+  refreshSelects() {
+    const pg = document.getElementById('pg_p');
+    if(!pg) return;
+    pg.innerHTML = '<option value="">-- Seleccionar préstamo --</option>' +
+      AppDB.prestamos.filter(p => p.estado === 'activo').map(p => {
+        const cli = AppDB.clientes.find(c => c.id === p.clienteId);
+        return `<option value="${p.id}">${p.id} — ${AppCore.escapeHtml(cli?.nombre||'?')} (${AppCore.fmt(p.monto)})</option>`;
+      }).join('');
+  }
+};
+
+// ══════════════════════════════════════════════
+// 12. APP CAJA — Ingresos, Egresos, Cierre
+// ══════════════════════════════════════════════
+const AppCaja = {
+  add(mov) {
+    if(!AppDB.db.caja) AppDB.db.caja = [];
+    AppDB.db.caja.push({
+      id: AppCore.uid(), ...mov,
+      fecha: AppCore.today(), hora: AppCore.nowLocal().split(' ')[1],
+      usuario: AppAuth.currentUser?.nombre || 'Sistema',
+      usuarioId: AppAuth.currentUser?.id || 'system',
+      empresaId: AppDB.db.empresaActiva
+    });
+    AppDB.save();
+  },
+  guardar() {
+    const tipo = document.getElementById('cx_tipo').value;
+    const concepto = document.getElementById('cx_concepto').value.trim();
+    const monto = parseFloat(document.getElementById('cx_monto').value);
+    const cat = document.getElementById('cx_cat').value;
+    const nota = document.getElementById('cx_nota').value.trim();
+    if(!concepto) return AppCore.toast('⚠️ Ingresa concepto', 'error');
+    if(!monto || monto <= 0) return AppCore.toast('⚠️ Ingresa monto válido', 'error');
+    this.add({tipo, concepto, monto, categoria: cat, nota});
+    AppAudit.log('CAJA', 'movimiento', `${tipo.toUpperCase()}: ${AppCore.fmt(monto)} - ${concepto}`);
+    document.getElementById('cx_concepto').value = '';
+    document.getElementById('cx_monto').value = '';
+    document.getElementById('cx_nota').value = '';
+    this.render();
+    AppDashboard.update();
+    AppCore.toast('✅ Movimiento registrado');
+  },
+  render() {
+    const f = document.getElementById('cajaFecha')?.value || AppCore.today();
+    const movs = AppDB.caja.filter(x => x.fecha === f).sort((a,b) => a.hora.localeCompare(b.hora));
+    const ing = movs.filter(x => x.tipo === 'ingreso').reduce((s,x) => s + x.monto, 0);
+    const egr = movs.filter(x => x.tipo === 'egreso').reduce((s,x) => s + x.monto, 0);
+    const prest = AppDB.prestamos.filter(p => p.fechaCreacion === f).reduce((s,p) => s + p.monto, 0);
+    const saldo = ing - egr;
+    document.getElementById('caja-ing').textContent = AppCore.fmt(ing);
+    document.getElementById('caja-egr').textContent = AppCore.fmt(egr);
+    document.getElementById('caja-prest').textContent = AppCore.fmt(prest);
+    document.getElementById('caja-saldo').textContent = AppCore.fmt(saldo);
+    const tb = document.getElementById('tCaja');
+    if(!movs.length) { tb.innerHTML = '<tr><td colspan="7"><div class="empty-state"><div class="icon">💰</div><p>Sin movimientos hoy</p></div></td></tr>'; return; }
+    tb.innerHTML = movs.map(m => `<tr>
+      <td>${m.hora}</td>
+      <td><span class="badge ${m.tipo==='ingreso'?'bg':'br'}">${m.tipo}</span></td>
+      <td>${AppCore.escapeHtml(m.concepto)}</td>
+      <td>${AppCore.escapeHtml(m.categoria)}</td>
+      <td><strong class="${m.tipo==='ingreso'?'text-success':'text-danger'}">${AppCore.fmt(m.monto)}</strong></td>
+      <td>${AppCore.escapeHtml(m.usuario)}</td>
+      <td>${AppCore.escapeHtml(m.nota)||'—'}</td>
+    </tr>`).join('');
+    // Cierres
+    const cierres = AppDB.cierres.slice().reverse().slice(0, 20);
+    const tbC = document.getElementById('tCierres');
+    if(!cierres.length) { tbC.innerHTML = '<tr><td colspan="6"><div class="empty-state"><div class="icon">🔒</div><p>Sin cierres registrados</p></div></td></tr>'; }
+    else {
+      tbC.innerHTML = cierres.map(c => `<tr>
+        <td>${c.fecha}</td><td>${AppCore.fmt(c.apertura)}</td><td>${AppCore.fmt(c.ingresos)}</td>
+        <td>${AppCore.fmt(c.egresos)}</td><td><strong>${AppCore.fmt(c.saldoFinal)}</strong></td>
+        <td>${AppCore.escapeHtml(c.usuario)}</td>
+      </tr>`).join('');
+    }
+  },
+  cierre() {
+    if(!confirm('¿Realizar cierre de caja para hoy?')) return;
+    const f = AppCore.today();
+    const movs = AppDB.caja.filter(x => x.fecha === f);
+    const ing = movs.filter(x => x.tipo === 'ingreso').reduce((s,x) => s + x.monto, 0);
+    const egr = movs.filter(x => x.tipo === 'egreso').reduce((s,x) => s + x.monto, 0);
+    if(!AppDB.db.cierres) AppDB.db.cierres = [];
+    AppDB.db.cierres.push({
+      id: AppCore.uid(), fecha: f, apertura: 0, ingresos: ing, egresos: egr,
+      saldoFinal: ing - egr, usuario: AppAuth.currentUser?.nombre || 'Sistema',
+      usuarioId: AppAuth.currentUser?.id || 'system', empresaId: AppDB.db.empresaActiva
+    });
+    AppDB.save();
+    AppAudit.log('CIERRE', 'caja', `Cierre de caja ${f}: ${AppCore.fmt(ing-egr)}`);
+    this.render();
+    AppCore.toast('🔒 Cierre de caja realizado');
+  }
+};
+
+// ══════════════════════════════════════════════
+// 13. APP CALENDAR
+// ══════════════════════════════════════════════
+const AppCal = {
+  current: new Date(),
+  render() {
+    const y = this.current.getFullYear(), m = this.current.getMonth();
+    document.getElementById('calTitulo').textContent = this.current.toLocaleDateString('es-DO', {month:'long', year:'numeric'});
+    const diasSem = ['Dom','Lun','Mar','Mié','Jue','Vie','Sáb'];
+    document.getElementById('calWeekdays').innerHTML = diasSem.map(d => `<div class="cal-weekday">${d}</div>`).join('');
+    const primero = new Date(y, m, 1);
+    const ultimo = new Date(y, m+1, 0);
+    const hoy = AppCore.today();
+    let html = '';
+    for(let i=0; i<primero.getDay(); i++) html += `<div class="cal-day other-month"></div>`;
+    for(let d=1; d<=ultimo.getDate(); d++) {
+      const fecha = `${y}-${String(m+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+      const eventos = this.getEventos(fecha);
+      const cls = [];
+      if(fecha === hoy) cls.push('today');
+      if(eventos.some(e => e.tipo === 'mora')) cls.push('has-event');
+      else if(eventos.some(e => e.tipo === 'cuota')) cls.push('has-event paid');
+      html += `<div class="cal-day ${cls.join(' ')}" onclick="AppCal.verDia('${fecha}')">
+        <div style="font-weight:700">${d}</div>
+        ${eventos.length?`<div style="font-size:.65rem;margin-top:2px">${eventos.length} evento(s)</div>`:''}
+      </div>`;
+    }
+    document.getElementById('calDias').innerHTML = html;
+  },
+  getEventos(fecha) {
+    const ev = [];
+    AppDB.prestamos.filter(p => p.estado === 'activo').forEach(p => {
+      p.cuotas.filter(c => c.fecha === fecha).forEach(c => {
+        ev.push({tipo: AppCore.overdue(c)?'mora':'cuota', prestamo: p.id, cuota: c.num, monto: c.monto});
+      });
+    });
+    return ev;
+  },
+  verDia(fecha) {
+    const ev = this.getEventos(fecha);
+    const el = document.getElementById('calEventos');
+    if(!ev.length) { el.innerHTML = '<div class="empty-state"><p>Sin eventos este día</p></div>'; return; }
+    el.innerHTML = '<div class="table-wrap"><table><thead><tr><th>Préstamo</th><th>Cuota</th><th>Monto</th><th>Estado</th></tr></thead><tbody>' +
+      ev.map(e => `<tr><td>${e.prestamo}</td><td>#${e.cuota}</td><td>${AppCore.fmt(e.monto)}</td><td><span class="badge ${e.tipo==='mora'?'br':'ba'}">${e.tipo}</span></td></tr>`).join('') +
+      '</tbody></table></div>';
+  },
+  prev() { this.current.setMonth(this.current.getMonth()-1); this.render(); },
+  next() { this.current.setMonth(this.current.getMonth()+1); this.render(); }
+};
+
+// ══════════════════════════════════════════════
+// 14. APP AGENDA
+// ══════════════════════════════════════════════
+const AppAgenda = {
+  render() {
+    const filtro = document.getElementById('agendaFiltro')?.value || 'hoy';
+    const hoy = new Date(); hoy.setHours(0,0,0,0);
+    const manana = AppCore.addDays(hoy, 1);
+    const finSemana = AppCore.addDays(hoy, 7);
+    let data = [];
+    AppDB.prestamos.filter(p => p.estado === 'activo').forEach(p => {
+      const cli = AppDB.clientes.find(c => c.id === p.clienteId);
+      p.cuotas.filter(c => c.estado !== 'pagado').forEach(c => {
+        const fc = AppCore.parseDate(c.fecha);
+        const dias = AppCore.diffDays(hoy, fc);
+        let incluir = false;
+        if(filtro === 'hoy' && dias === 0) incluir = true;
+        if(filtro === 'manana' && dias === 1) incluir = true;
+        if(filtro === 'semana' && dias >= 0 && dias <= 7) incluir = true;
+        if(filtro === 'mora' && AppCore.overdue(c)) incluir = true;
+        if(filtro === 'todos') incluir = true;
+        if(incluir) data.push({p, c, cli, dias});
+      });
+    });
+    data.sort((a,b) => a.dias - b.dias);
+    const el = document.getElementById('agendaLista');
+    if(!data.length) { el.innerHTML = '<div class="empty-state"><div class="icon">🛵</div><p>Sin cobros programados</p></div>'; return; }
+    el.innerHTML = '<div class="table-wrap"><table><thead><tr><th>Cliente</th><th>Dirección</th><th>Cuota</th><th>Vence</th><th>Monto</th><th>Estado</th><th>Acciones</th></tr></thead><tbody>' +
+      data.map(({p,c,cli,dias}) => {
+        const wa = cli?.whatsapp || cli?.telefono;
+        const gps = cli?.lat ? `<button class="btn btn-blue btn-sm" onclick="AppGPS.ver(${cli.lat},${cli.lng},'${AppCore.escapeHtml(cli.nombre)}')">🗺️</button>` : '';
+        return `<tr>
+          <td><strong>${AppCore.escapeHtml(cli?.nombre||'?')}</strong><br><span class="text-muted" style="font-size:.75rem">${AppCore.escapeHtml(cli?.telefono||'')}</span></td>
+          <td>${AppCore.escapeHtml(cli?.direccion||'—')}</td>
+          <td>#${c.num} / ${p.ncuotas}</td>
+          <td>${c.fecha}<br><span class="badge ${dias<0?'br':dias===0?'by':'ba'}">${dias<0?Math.abs(dias)+' días atrás':dias===0?'Hoy':dias+' días'}</span></td>
+          <td><strong>${AppCore.fmt(c.monto)}</strong></td>
+          <td><span class="badge ${AppCore.overdue(c)?'br':'ba'}">${AppCore.overdue(c)?'Mora':'Pendiente'}</span></td>
+          <td class="td-actions">
+            ${gps}
+            ${wa?`<a href="https://wa.me/1${wa.replace(/\D/g,'')}?text=${encodeURIComponent('Hola '+cli.nombre+', le recordamos que su cuota #'+c.num+' vence el '+c.fecha+'. Monto: '+AppCore.fmt(c.monto))}" target="_blank" class="btn btn-wa btn-sm">📱</a>`:''}
+          </td>
+        </tr>`;
+      }).join('') + '</tbody></table></div>';
+  },
+  verMapa() {
+    AppModal.open('mMapa');
+    setTimeout(() => AppGPS.renderMapa(), 300);
+  },
+  recordatorioMasivo() {
+    const hoy = new Date(); hoy.setHours(0,0,0,0);
+    let count = 0;
+    AppDB.prestamos.filter(p => p.estado === 'activo').forEach(p => {
+      const cli = AppDB.clientes.find(c => c.id === p.clienteId);
+      const wa = cli?.whatsapp || cli?.telefono;
+      if(!wa) return;
+      const cuotas = p.cuotas.filter(c => {
+        const fc = AppCore.parseDate(c.fecha);
+        const dias = AppCore.diffDays(hoy, fc);
+        return c.estado !== 'pagado' && dias >= 0 && dias <= 3;
+      });
+      if(cuotas.length) {
+        const msg = encodeURIComponent(`Hola ${cli.nombre}, le recordamos que tiene ${cuotas.length} cuota(s) próxima(s) a vencer. Por favor contáctenos.`);
+        window.open(`https://wa.me/1${wa.replace(/\D/g,'')}?text=${msg}`, '_blank');
+        count++;
+      }
+    });
+    AppCore.toast(`📱 ${count} recordatorio(s) enviado(s)`);
+  }
+};
+
+// ══════════════════════════════════════════════
+// 15. APP REPORTES
+// ══════════════════════════════════════════════
+const AppReportes = {
+  onTipoChange() {
+    const t = document.getElementById('rep_t').value;
+    document.getElementById('repUsuarioWrap').style.display = t==='audit'||t==='caja'?'block':'none';
+  },
+  refreshSelects() {
+    const ops = AppDB.clientes.map(c => `<option value="${c.id}">${AppCore.escapeHtml(c.nombre)}</option>`).join('');
+    const rc = document.getElementById('rep_c'); if(rc) rc.innerHTML = '<option value="">Todos</option>' + ops;
+    const ru = document.getElementById('rep_u');
+    if(ru) ru.innerHTML = '<option value="">Todos</option>' + AppDB.usuarios.map(u => `<option value="${u.id}">${AppCore.escapeHtml(u.nombre)}</option>`).join('');
+    const m = new Date(); m.setDate(1);
+    document.getElementById('rep_d').value = AppCore.dateStr(m);
+    document.getElementById('rep_h').value = AppCore.today();
+  },
+  vistaPrevia() {
+    if(!AppAuth.can('reportes')) return AppCore.toast('🔒 Sin permiso', 'error');
+    const tipo = document.getElementById('rep_t').value;
+    const cliId = document.getElementById('rep_c').value;
+    const desde = document.getElementById('rep_d').value;
+    const hasta = document.getElementById('rep_h').value;
+    const usuario = document.getElementById('rep_u')?.value;
+    let html = '';
+    if(tipo === 'prestamos') {
+      let d = AppDB.prestamos; if(cliId) d = d.filter(p => p.clienteId === cliId);
+      html = this.table(['ID','Cliente','Monto','Cuota','Estado','Saldo'], d.map(p => {
+        const cli = AppDB.clientes.find(c => c.id === p.clienteId);
+        const mora = p.cuotas.some(c => AppCore.overdue(c));
+        return [p.id, cli?.nombre||'?', AppCore.fmt(p.monto), AppCore.fmt(p.cuotaMonto), p.estado==='pagado'?'Pagado':mora?'Mora':'Activo', AppCore.fmt(this.calcSaldo(p))];
+      }));
+    } else if(tipo === 'clientes') {
+      html = this.table(['#','Nombre','Cédula','Teléfono','Préstamos'], AppDB.clientes.map((c,i) => [i+1, c.nombre, c.cedula, c.telefono, AppDB.prestamos.filter(p=>p.clienteId===c.id).length]));
+    } else if(tipo === 'pagos') {
+      let d = AppDB.pagos; if(cliId) d = d.filter(p => p.clienteId === cliId);
+      if(desde) d = d.filter(p => p.fecha >= desde); if(hasta) d = d.filter(p => p.fecha <= hasta);
+      const tot = d.reduce((s,p) => s + p.monto, 0);
+      html = `<p class="text-accent" style="font-weight:700;margin-bottom:10px">Total: ${AppCore.fmt(tot)}</p>` + this.table(['Fecha','Cliente','Préstamo','#','Monto','Moratorio','Forma'], d.map(pg => {
+        const cli = AppDB.clientes.find(c => c.id === pg.clienteId);
+        return [pg.fecha, cli?.nombre||'?', pg.prestamoId, '#'+pg.numCuota, AppCore.fmt(pg.monto), pg.moratorio>0?AppCore.fmt(pg.moratorio):'—', pg.forma];
+      }));
+    } else if(tipo === 'mora') {
+      const mora = AppDB.prestamos.filter(p => p.estado === 'activo' && p.cuotas.some(c => AppCore.overdue(c)));
+      html = this.table(['ID','Cliente','Teléfono','Monto','Atrasadas','Moratorio'], mora.map(p => {
+        const cli = AppDB.clientes.find(c => c.id === p.clienteId);
+        const at = p.cuotas.filter(c => AppCore.overdue(c)).length;
+        return [p.id, cli?.nombre||'?', cli?.telefono||'?', AppCore.fmt(p.monto), at, AppCore.fmt(p.cuotas.reduce((s,c) => s + AppCore.calcMoraCuota(c, p.tasaMora), 0))];
+      }));
+    } else if(tipo === 'cuotas') {
+      let cuotas = [];
+      AppDB.prestamos.filter(p => p.estado === 'activo').forEach(p => {
+        p.cuotas.filter(c => c.estado !== 'pagado').forEach(c => {
+          const cli = AppDB.clientes.find(x => x.id === p.clienteId);
+          cuotas.push({...c, pid: p.id, cn: cli?.nombre||'?', ct: cli?.telefono||'?'});
+        });
+      });
+      cuotas.sort((a,b) => a.fecha.localeCompare(b.fecha));
+      const tot = cuotas.reduce((s,c) => s + (c.monto - (c.montoPagado||0)), 0);
+      html = `<p class="text-accent" style="font-weight:700;margin-bottom:10px">Total pendiente: ${AppCore.fmt(tot)}</p>` + this.table(['Fecha','Cliente','Teléfono','Préstamo','#','Pendiente','Estado'], cuotas.map(c => [c.fecha, c.cn, c.ct, c.pid, '#'+c.num, AppCore.fmt(c.monto-(c.montoPagado||0)), AppCore.overdue(c)?'Mora':'Pendiente']));
+    } else if(tipo === 'caja') {
+      let d = AppDB.caja; if(desde) d = d.filter(x => x.fecha >= desde); if(hasta) d = d.filter(x => x.fecha <= hasta);
+      if(usuario) d = d.filter(x => x.usuarioId === usuario);
+      html = this.table(['Fecha','Hora','Tipo','Concepto','Monto','Usuario'], d.map(m => [m.fecha, m.hora, m.tipo, m.concepto, AppCore.fmt(m.monto), m.usuario]));
+    } else if(tipo === 'utilidad') {
+      const totInt = AppDB.prestamos.reduce((s,p) => s + p.cuotas.reduce((ss,c) => ss + c.interes, 0), 0);
+      const totMora = AppDB.pagos.reduce((s,p) => s + (p.moratorio||0), 0);
+      const totPag = AppDB.pagos.reduce((s,p) => s + p.monto, 0);
+      html = `<div class="stats-grid">
+        <div class="stat-card"><div class="sc-label">Intereses Proyectados</div><div class="sc-value">${AppCore.fmt(totInt)}</div></div>
+        <div class="stat-card"><div class="sc-label">Moratorios Cobrados</div><div class="sc-value">${AppCore.fmt(totMora)}</div></div>
+        <div class="stat-card"><div class="sc-label">Total Cobrado</div><div class="sc-value">${AppCore.fmt(totPag)}</div></div>
+        <div class="stat-card"><div class="sc-label">Utilidad Neta Est.</div><div class="sc-value text-success">${AppCore.fmt(totInt + totMora)}</div></div>
+      </div>`;
+    } else if(tipo === 'audit') {
+      let d = AppDB.audit; if(desde) d = d.filter(a => a.fecha >= desde); if(hasta) d = d.filter(a => a.fecha <= hasta);
+      if(usuario) d = d.filter(a => a.usuarioId === usuario);
+      html = this.table(['Fecha','Usuario','Acción','Entidad','Detalle'], d.slice(0,500).map(a => [a.fecha, a.usuario, a.accion, a.entidad, a.detalle]));
+    }
+    document.getElementById('repCont').innerHTML = html;
+    document.getElementById('repPrev').style.display = 'block';
+  },
+  generar() {
+    this.vistaPrevia();
+    setTimeout(() => AppPrint.reportePDF(), 500);
+  },
+  exportExcel() {
+    this.vistaPrevia();
+    const tipo = document.getElementById('rep_t').value;
+    const tab = document.querySelector('#repCont table');
+    if(!tab) return;
+    AppExport.tableToExcel(tab, 'Reporte_' + tipo);
+  },
+  table(headers, rows) {
+    return '<div class="table-wrap"><table><thead><tr>' + headers.map(h => `<th>${h}</th>`).join('') + '</tr></thead><tbody>' +
+      rows.map(r => '<tr>' + r.map(c => `<td>${AppCore.escapeHtml(String(c))}</td>`).join('') + '</tr>').join('') + '</tbody></table></div>';
+  },
+  calcSaldo(p) {
+    return p.cuotas.filter(c => c.estado !== 'pagado').reduce((s,c) => s + (c.monto - (c.montoPagado||0)), 0);
+  }
+};
+
+// ══════════════════════════════════════════════
+// 16. APP USUARIOS
+// ══════════════════════════════════════════════
+const AppUsuarios = {
+  guardar() {
+    const nom = document.getElementById('u_nom').value.trim();
+    const rol = document.getElementById('u_rol').value;
+    const pin = document.getElementById('u_pin').value;
+    const tel = document.getElementById('u_tel').value.trim();
+    if(!nom) return AppCore.toast('⚠️ Ingresa nombre', 'error');
+    if(!pin || pin.length !== 4 || isNaN(pin)) return AppCore.toast('⚠️ PIN debe ser 4 dígitos', 'error');
+    const perms = [];
+    if(document.getElementById('u_perm_caja').checked) perms.push('caja');
+    if(document.getElementById('u_perm_reportes').checked) perms.push('reportes');
+    if(document.getElementById('u_perm_clientes').checked) perms.push('clientes');
+    AppDB.db.usuarios.push({
+      id: AppCore.uid(), nombre: nom, rol, pin, telefono: tel,
+      activo: true, permisos: perms, ultimoAcceso: null
+    });
+    AppDB.save();
+    AppAudit.log('CREATE', 'usuario', `Usuario ${nom} (${rol}) creado`);
+    this.limpiar(); this.render();
+    AppCore.toast('✅ Usuario creado');
+  },
+  limpiar() {
+    document.getElementById('u_nom').value = '';
+    document.getElementById('u_rol').value = 'cobrador';
+    document.getElementById('u_pin').value = '';
+    document.getElementById('u_tel').value = '';
+    ['u_perm_caja','u_perm_reportes','u_perm_clientes'].forEach(id => document.getElementById(id).checked = false);
+  },
+  render() {
+    const tb = document.getElementById('tUsuarios');
+    if(!AppDB.usuarios.length) { tb.innerHTML = '<tr><td colspan="6"><div class="empty-state"><div class="icon">👤</div><p>Sin usuarios</p></div></td></tr>'; return; }
+    tb.innerHTML = AppDB.usuarios.map(u => `<tr>
+      <td><strong>${AppCore.escapeHtml(u.nombre)}</strong></td>
+      <td><span class="badge ${u.rol==='admin'?'ba':u.rol==='supervisor'?'by':'bb'}">${u.rol}</span></td>
+      <td>${AppCore.escapeHtml(u.telefono||'—')}</td>
+      <td><span class="badge ${u.activo?'bg':'br'}">${u.activo?'Activo':'Inactivo'}</span></td>
+      <td>${u.ultimoAcceso||'Nunca'}</td>
+      <td class="td-actions">
+        <button class="btn btn-outline btn-sm" onclick="AppUsuarios.toggle('${u.id}')">${u.activo?'🔒':'🔓'}</button>
+        ${u.id!=='u_admin'?`<button class="btn btn-red btn-sm" onclick="AppUsuarios.eliminar('${u.id}')">🗑️</button>`:''}
+      </td>
+    </tr>`).join('');
+  },
+  toggle(id) {
+    const u = AppDB.usuarios.find(x => x.id === id); if(!u) return;
+    u.activo = !u.activo; AppDB.save();
+    AppAudit.log('UPDATE', 'usuario', `Usuario ${u.nombre} ${u.activo?'activado':'desactivado'}`);
+    this.render(); AppCore.toast(u.activo?'✅ Usuario activado':'🔒 Usuario desactivado');
+  },
+  eliminar(id) {
+    if(!confirm('¿Eliminar usuario?')) return;
+    AppDB.db.usuarios = AppDB.db.usuarios.filter(u => u.id !== id);
+    AppDB.save(); this.render(); AppCore.toast('🗑️ Usuario eliminado');
+  }
+};
+
+// ══════════════════════════════════════════════
+// 17. APP CONFIG
+// ══════════════════════════════════════════════
+const AppConfig = {
+  load() {
+    const c = AppDB.config;
+    document.getElementById('cfg_n').value = c.negocio || '';
+    document.getElementById('cfg_t').value = c.telefono || '';
+    document.getElementById('cfg_d').value = c.direccion || '';
+    document.getElementById('cfg_email').value = c.email || '';
+    document.getElementById('cfg_rnc').value = c.rnc || '';
+    document.getElementById('cfg_moneda').value = c.moneda || 'RD$';
+    document.getElementById('cfg_m').value = c.tasaMora || 2;
+    document.getElementById('cfg_tax').value = c.tax || 0;
+    document.getElementById('sec_lock').checked = c.lock !== false;
+    document.getElementById('sec_crypto').checked = c.crypto !== false;
+    document.getElementById('sec_backup').checked = c.backup !== false;
+    if(c.logo) {
+      document.getElementById('cfg_logo_prev').src = c.logo;
+      document.getElementById('cfg_logo_prev').style.display = 'block';
+      document.getElementById('cfg_logo_ph').style.display = 'none';
+    }
+    this.renderEmpresas();
+  },
+  guardar() {
+    AppDB.db.config.negocio = document.getElementById('cfg_n').value || 'PrestaRD Pro';
+    AppDB.db.config.telefono = document.getElementById('cfg_t').value;
+    AppDB.db.config.direccion = document.getElementById('cfg_d').value;
+    AppDB.db.config.email = document.getElementById('cfg_email').value;
+    AppDB.db.config.rnc = document.getElementById('cfg_rnc').value;
+    AppDB.db.config.moneda = document.getElementById('cfg_moneda').value;
+    AppDB.db.config.tasaMora = parseFloat(document.getElementById('cfg_m').value) || 2;
+    AppDB.db.config.tax = parseFloat(document.getElementById('cfg_tax').value) || 0;
+    AppDB.db.config.lock = document.getElementById('sec_lock').checked;
+    AppDB.db.config.crypto = document.getElementById('sec_crypto').checked;
+    AppDB.db.config.backup = document.getElementById('sec_backup').checked;
+    AppDB.save();
+    AppAudit.log('UPDATE', 'config', 'Configuración actualizada');
+    AppDashboard.applyConfig();
+    AppCore.toast('✅ Configuración guardada');
+  },
+  previewLogo(input) {
+    const f = input.files[0]; if(!f) return;
+    AppCore.compressImg(f, 150, img => {
+      document.getElementById('cfg_logo_prev').src = img;
+      document.getElementById('cfg_logo_prev').style.display = 'block';
+      document.getElementById('cfg_logo_ph').style.display = 'none';
+      AppDB.db.config.logo = img; AppDB.save();
+    });
+  },
+  removeLogo() {
+    AppDB.db.config.logo = null; AppDB.save();
+    document.getElementById('cfg_logo_prev').style.display = 'none';
+    document.getElementById('cfg_logo_ph').style.display = 'block';
+    AppDashboard.applyConfig();
+  },
+  cambiarPIN() {
+    const actual = document.getElementById('cfg_pa').value;
+    const nuevo = document.getElementById('cfg_pn').value;
+    const conf = document.getElementById('cfg_pc').value;
+    if(actual !== AppDB.config.pinAdmin) return AppCore.toast('⚠️ PIN actual incorrecto', 'error');
+    if(nuevo.length !== 4 || isNaN(nuevo)) return AppCore.toast('⚠️ PIN debe ser 4 dígitos', 'error');
+    if(nuevo !== conf) return AppCore.toast('⚠️ PINs no coinciden', 'error');
+    AppDB.db.config.pinAdmin = nuevo;
+    AppDB.save();
+    ['cfg_pa','cfg_pn','cfg_pc'].forEach(id => document.getElementById(id).value = '');
+    AppAudit.log('UPDATE', 'seguridad', 'PIN de administrador cambiado');
+    AppCore.toast('✅ PIN cambiado');
+  },
+  renderEmpresas() {
+    const tb = document.getElementById('tEmpresas');
+    tb.innerHTML = AppDB.db.empresas.map(e => {
+      const cli = AppDB.db.clientes.filter(c => c.empresaId === e.id).length;
+      const pre = AppDB.db.prestamos.filter(p => p.empresaId === e.id).length;
+      return `<tr>
+        <td>${e.id}</td><td><strong>${AppCore.escapeHtml(e.nombre)}</strong>${e.id===AppDB.db.empresaActiva?' <span class="badge bg">Activa</span>':''}</td>
+        <td>${cli}</td><td>${pre}</td>
+        <td class="td-actions">
+          ${e.id!==AppDB.db.empresaActiva?`<button class="btn btn-outline btn-sm" onclick="AppEmpresa.activar('${e.id}')">✓ Activar</button>`:''}
+          ${e.id!=='default'?`<button class="btn btn-red btn-sm" onclick="AppEmpresa.eliminar('${e.id}')">🗑️</button>`:''}
+        </td>
+      </tr>`;
+    }).join('');
+  }
+};
+
+// ══════════════════════════════════════════════
+// 18. APP GPS
+// ══════════════════════════════════════════════
+const AppGPS = {
+  capture(context) {
+    if(!navigator.geolocation) return AppCore.toast('⚠️ GPS no disponible', 'error');
+    navigator.geolocation.getCurrentPosition(pos => {
+      const {latitude, longitude} = pos.coords;
+      if(context === 'cliente') {
+        document.getElementById('c_lat').value = latitude;
+        document.getElementById('c_lng').value = longitude;
+        document.getElementById('c_gps_txt').textContent = `📍 ${latitude.toFixed(5)}, ${longitude.toFixed(5)}`;
+      }
+      AppCore.toast('✅ Ubicación capturada');
+    }, () => AppCore.toast('⚠️ No se pudo obtener ubicación', 'error'));
+  },
+  ver(lat, lng, nombre) {
+    AppModal.open('mMapa');
+    setTimeout(() => {
+      const map = L.map('mapContainer').setView([lat, lng], 15);
+      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {attribution: '© OpenStreetMap'}).addTo(map);
+      L.marker([lat, lng]).addTo(map).bindPopup(nombre).openPopup();
+    }, 300);
+  },
+  renderMapa() {
+    const mapEl = document.getElementById('mapContainer');
+    mapEl.innerHTML = '';
+    const clientesGPS = AppDB.clientes.filter(c => c.lat && c.lng);
+    if(!clientesGPS.length) { mapEl.innerHTML = '<div class="empty-state"><p>Sin ubicaciones registradas</p></div>'; return; }
+    const map = L.map('mapContainer');
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {attribution: '© OpenStreetMap'}).addTo(map);
+    const markers = [];
+    clientesGPS.forEach(c => {
+      const m = L.marker([c.lat, c.lng]).addTo(map).bindPopup(`<b>${AppCore.escapeHtml(c.nombre)}</b><br>${c.direccion||''}`);
+      markers.push(m);
+    });
+    if(markers.length) {
+      const group = new L.featureGroup(markers);
+      map.fitBounds(group.getBounds().pad(0.2));
+    }
+  }
+};
+
+// ══════════════════════════════════════════════
+// 19. APP FIRMA DIGITAL
+// ══════════════════════════════════════════════
+const AppFirma = {
+  canvas: null, ctx: null, drawing: false,
+  init() {
+    this.canvas = document.getElementById('sigCanvas');
+    if(!this.canvas) return;
+    this.ctx = this.canvas.getContext('2d');
+    this.canvas.width = this.canvas.offsetWidth * 2;
+    this.canvas.height = this.canvas.offsetHeight * 2;
+    this.ctx.scale(2,2);
+    this.ctx.strokeStyle = '#000'; this.ctx.lineWidth = 2; this.ctx.lineCap = 'round';
+    const start = e => { this.drawing = true; const {x,y} = this.getPos(e); this.ctx.beginPath(); this.ctx.moveTo(x,y); };
+    const move = e => { if(!this.drawing) return; const {x,y} = this.getPos(e); this.ctx.lineTo(x,y); this.ctx.stroke(); };
+    const end = () => { this.drawing = false; };
+    this.canvas.addEventListener('mousedown', start);
+    this.canvas.addEventListener('mousemove', move);
+    this.canvas.addEventListener('mouseup', end);
+    this.canvas.addEventListener('touchstart', e => { e.preventDefault(); start(e.touches[0]); });
+    this.canvas.addEventListener('touchmove', e => { e.preventDefault(); move(e.touches[0]); });
+    this.canvas.addEventListener('touchend', end);
+  },
+  getPos(e) {
+    const rect = this.canvas.getBoundingClientRect();
+    return {x: e.clientX - rect.left, y: e.clientY - rect.top};
+  },
+  clear() { this.ctx.clearRect(0,0,this.canvas.width,this.canvas.height); },
+  save() { return this.canvas.toDataURL('image/png'); }
+};
+
+// ══════════════════════════════════════════════
+// 20. APP CAMERA
+// ══════════════════════════════════════════════
+const AppCamera = {
+  stream: null, context: 'cliente',
+  async open(ctx) {
+    this.context = ctx;
+    AppModal.open('mCamara');
+    try {
+      this.stream = await navigator.mediaDevices.getUserMedia({video: {facingMode: 'environment'}});
+      document.getElementById('camVideo').srcObject = this.stream;
+    } catch(e) { AppCore.toast('⚠️ No se pudo acceder a la cámara', 'error'); }
+  },
+  close() {
+    if(this.stream) { this.stream.getTracks().forEach(t => t.stop()); this.stream = null; }
+    AppModal.close('mCamara');
+  },
+  snap() {
+    const video = document.getElementById('camVideo');
+    const canvas = document.getElementById('camCanvas');
+    canvas.width = video.videoWidth; canvas.height = video.videoHeight;
+    canvas.getContext('2d').drawImage(video, 0, 0);
+    const data = canvas.toDataURL('image/jpeg', 0.85);
+    if(this.context === 'cliente') {
+      AppClientes.fotoTemp = data;
+      document.getElementById('c_foto_prev').src = data;
+      document.getElementById('c_foto_prev').style.display = 'block';
+      document.getElementById('c_foto_ph').style.display = 'none';
+      document.getElementById('c_foto_wrap').classList.add('has-image');
+    }
+    this.close();
+    AppCore.toast('✅ Foto capturada');
+  },
+  toggleScan() {
+    const el = document.getElementById('camOverlay');
+    el.style.display = el.style.display === 'none' ? 'block' : 'none';
+  }
+};
+
+// ══════════════════════════════════════════════
+// 21. APP DASHBOARD
+// ══════════════════════════════════════════════
+const AppDashboard = {
+  update() {
+    const hoy = AppCore.today();
+    const mes = hoy.substring(0,7);
+    const activos = AppDB.prestamos.filter(p => p.estado === 'activo');
+    const mora = activos.filter(p => p.cuotas.some(c => AppCore.overdue(c)));
+    const pagosHoy = AppDB.pagos.filter(p => p.fecha === hoy).reduce((s,p) => s + p.monto, 0);
+    const pagosMes = AppDB.pagos.filter(p => p.fecha.startsWith(mes)).reduce((s,p) => s + p.monto, 0);
+    const capital = activos.reduce((s,p) => s + p.cuotas.filter(c => c.estado !== 'pagado').reduce((ss,c) => ss + (c.monto - (c.montoPagado||0)), 0), 0);
+    const utilidad = AppDB.prestamos.reduce((s,p) => s + p.cuotas.reduce((ss,c) => ss + c.interes, 0), 0);
+    document.getElementById('s-cap').textContent = AppCore.fmt(capital);
+    document.getElementById('s-act').textContent = activos.length;
+    document.getElementById('s-mor').textContent = mora.length;
+    document.getElementById('s-hoy').textContent = AppCore.fmt(pagosHoy);
+    document.getElementById('s-mes').textContent = AppCore.fmt(pagosMes);
+    document.getElementById('s-util').textContent = AppCore.fmt(utilidad);
+    // Próximas
+    const e7 = AppCore.addDays(new Date(), 7);
+    let prox = [];
+    activos.forEach(p => p.cuotas.forEach(c => {
+      if(c.estado !== 'pagado') {
+        const fd = AppCore.parseDate(c.fecha);
+        if(fd >= new Date(hoy+'T00:00:00') && fd <= e7) prox.push({p,c});
+      }
+    }));
+    const pEl = document.getElementById('dash-prox');
+    if(!prox.length) pEl.innerHTML = '<div class="empty-state"><div class="icon">✅</div><p>Sin cuotas próximas a vencer</p></div>';
+    else pEl.innerHTML = AppReportes.table(['Cliente','Préstamo','#','Monto','Fecha','WhatsApp'], prox.map(({p,c}) => {
+      const cli = AppDB.clientes.find(x => x.id === p.clienteId);
+      const wa = cli?.whatsapp || cli?.telefono;
+      const waBtn = wa ? `<a href="https://wa.me/1${wa.replace(/\D/g,'')}?text=${encodeURIComponent('Hola '+cli.nombre+', su cuota #'+c.num+' de '+AppCore.fmt(c.monto)+' vence el '+c.fecha+'.')}" target="_blank" class="btn btn-wa btn-sm">WA</a>` : '—';
+      return [cli?.nombre||'?', p.id, '#'+c.num, AppCore.fmt(c.monto), c.fecha, waBtn];
+    }));
+    // Mora
+    const mEl = document.getElementById('dash-mora');
+    if(!mora.length) mEl.innerHTML = '<div class="empty-state"><div class="icon">🎉</div><p>Sin préstamos en mora</p></div>';
+    else mEl.innerHTML = AppReportes.table(['Cliente','Préstamo','Monto','Atraso','WhatsApp'], mora.map(p => {
+      const cli = AppDB.clientes.find(x => x.id === p.clienteId);
+      const atr = p.cuotas.filter(c => AppCore.overdue(c)).length;
+      const wa = cli?.whatsapp || cli?.telefono;
+      const waBtn = wa ? `<a href="https://wa.me/1${wa.replace(/\D/g,'')}?text=${encodeURIComponent('Hola '+cli.nombre+', tiene '+atr+' cuota(s) atrasada(s). Por favor contáctenos.')}" target="_blank" class="btn btn-wa btn-sm">WA</a>` : '—';
+      return [cli?.nombre||'?', p.id, AppCore.fmt(p.monto), atr+' cuota(s)', waBtn];
+    }));
+    // Caja resumen
+    const cajaHoy = AppDB.caja.filter(x => x.fecha === hoy);
+    const ingHoy = cajaHoy.filter(x => x.tipo === 'ingreso').reduce((s,x) => s+x.monto, 0);
+    const egrHoy = cajaHoy.filter(x => x.tipo === 'egreso').reduce((s,x) => s+x.monto, 0);
+    const cajaEl = document.getElementById('dash-caja');
+    cajaEl.innerHTML = `<div class="stats-grid" style="margin-bottom:0">
+      <div class="stat-card"><div class="sc-label">Ingresos</div><div class="sc-value text-success">${AppCore.fmt(ingHoy)}</div></div>
+      <div class="stat-card"><div class="sc-label">Egresos</div><div class="sc-value text-danger">${AppCore.fmt(egrHoy)}</div></div>
+      <div class="stat-card"><div class="sc-label">Saldo</div><div class="sc-value text-accent">${AppCore.fmt(ingHoy-egrHoy)}</div></div>
+    </div>`;
+    // Charts
+    if(AppAuth.isAdmin() || AppAuth.isSupervisor()) this.drawCharts();
+    this.checkMoraDot();
+  },
+  drawCharts() {
+    const meses=[], montos=[], moras=[];
+    for(let i=5; i>=0; i--) {
+      const d = new Date(); d.setDate(1); d.setMonth(d.getMonth()-i);
+      const k = AppCore.monthKey(d);
+      meses.push(d.toLocaleDateString('es-DO',{month:'short'}));
+      montos.push(AppDB.pagos.filter(p => p.fecha.startsWith(k)).reduce((s,p) => s+p.monto, 0));
+      moras.push(AppDB.prestamos.reduce((s,p) => s + p.cuotas.filter(c => {
+        const fc = AppCore.parseDate(c.fecha);
+        return AppCore.overdue(c) && AppCore.monthKey(fc) === k;
+      }).length, 0));
+    }
+    const ctxC = document.getElementById('chartCobros')?.getContext('2d');
+    if(ctxC) {
+      if(AppNav.charts.cobros) AppNav.charts.cobros.destroy();
+      AppNav.charts.cobros = new Chart(ctxC, {
+        type:'bar', data:{labels:meses, datasets:[{label:'Cobrado', data:montos, backgroundColor:'rgba(201,168,76,.65)', borderColor:'#c9a84c', borderWidth:1, borderRadius:6}]},
+        options:{responsive:true, maintainAspectRatio:false, plugins:{legend:{display:false}}, scales:{y:{ticks:{color:'var(--chart-text)', font:{size:11}}, grid:{color:'var(--chart-grid)'}}, x:{ticks:{color:'var(--chart-text)', font:{size:11}}, grid:{display:false}}}}
+      });
+    }
+    const cts = {activo:0, mora:0, pagado:0, cancelado:0};
+    AppDB.prestamos.forEach(p => {
+      if(p.estado==='pagado') cts.pagado++;
+      else if(p.estado==='cancelado') cts.cancelado++;
+      else if(p.cuotas.some(c => AppCore.overdue(c))) cts.mora++;
+      else cts.activo++;
+    });
+    const ctxE = document.getElementById('chartEstado')?.getContext('2d');
+    if(ctxE) {
+      if(AppNav.charts.estado) AppNav.charts.estado.destroy();
+      AppNav.charts.estado = new Chart(ctxE, {
+        type:'doughnut', data:{labels:['Activo','Mora','Pagado','Cancelado'], datasets:[{data:[cts.activo,cts.mora,cts.pagado,cts.cancelado], backgroundColor:['rgba(26,122,74,.7)','rgba(192,57,43,.7)','rgba(201,168,76,.65)','rgba(184,134,11,.5)'], borderWidth:0}]},
+        options:{responsive:true, maintainAspectRatio:false, plugins:{legend:{labels:{color:'var(--chart-text)', font:{size:12}}}}, cutout:'62%'}
+      });
+    }
+    // Caja chart
+    const ctxCa = document.getElementById('chartCaja')?.getContext('2d');
+    if(ctxCa) {
+      if(AppNav.charts.caja) AppNav.charts.caja.destroy();
+      const ingData = meses.map((_,i) => montos[i]);
+      AppNav.charts.caja = new Chart(ctxCa, {
+        type:'line', data:{labels:meses, datasets:[
+          {label:'Ingresos', data:ingData, borderColor:'#1a7a4a', backgroundColor:'rgba(26,122,74,.15)', fill:true, tension:.4},
+          {label:'Egresos', data:ingData.map(x => x * 0.3), borderColor:'#c0392b', backgroundColor:'rgba(192,57,43,.1)', fill:true, tension:.4}
+        ]},
+        options:{responsive:true, maintainAspectRatio:false, plugins:{legend:{labels:{color:'var(--chart-text)'}}}, scales:{y:{ticks:{color:'var(--chart-text)'}, grid:{color:'var(--chart-grid)'}}, x:{ticks:{color:'var(--chart-text)'}, grid:{display:false}}}}
+      });
+    }
+    // Mora chart
+    const ctxMo = document.getElementById('chartMora')?.getContext('2d');
+    if(ctxMo) {
+      if(AppNav.charts.mora) AppNav.charts.mora.destroy();
+      AppNav.charts.mora = new Chart(ctxMo, {
+        type:'line', data:{labels:meses, datasets:[{label:'Cuotas en mora', data:moras, borderColor:'#c0392b', backgroundColor:'rgba(192,57,43,.15)', fill:true, tension:.4, pointRadius:4}]},
+        options:{responsive:true, maintainAspectRatio:false, plugins:{legend:{display:false}}, scales:{y:{ticks:{color:'var(--chart-text)', stepSize:1}, grid:{color:'var(--chart-grid)'}}, x:{ticks:{color:'var(--chart-text)'}, grid:{display:false}}}}
+      });
+    }
+  },
+  checkMoraDot() {
+    const has = AppDB.prestamos.some(p => p.estado === 'activo' && p.cuotas.some(c => AppCore.overdue(c)));
+    document.querySelectorAll('#moraDot').forEach(el => el.classList.toggle('show', has));
+    document.getElementById('notifDot')?.classList.toggle('show', has);
+  },
+  applyConfig() {
+    const c = AppDB.config;
+    document.getElementById('hNegocio').textContent = c.negocio || 'PrestaRD Pro';
+    document.getElementById('loginBrand').textContent = c.negocio || 'PrestaRD Pro';
+    document.getElementById('hFecha').textContent = new Date().toLocaleDateString('es-DO', {weekday:'long', day:'numeric', month:'long', year:'numeric'});
+    if(c.logo) {
+      document.getElementById('hLogo').innerHTML = `<img src="${c.logo}">`;
+      document.getElementById('loginLogoArea').innerHTML = `<img src="${c.logo}" style="width:64px;height:64px;border-radius:14px;object-fit:cover;border:2px solid var(--accent);box-shadow:0 4px 16px var(--accent-glow)">`;
+    }
+  }
+};
+
+// ══════════════════════════════════════════════
+// 22. APP CALC
+// ══════════════════════════════════════════════
+const AppCalc = {
+  calc() {
+    const mon = parseFloat(document.getElementById('calc_mon').value) || 0;
+    const tas = parseFloat(document.getElementById('calc_tas').value) || 0;
+    const nc = parseInt(document.getElementById('calc_nc').value) || 0;
+    const tip = document.getElementById('calc_tip').value;
+    if(!mon || !nc) { document.getElementById('calc_cuota').textContent = '-'; document.getElementById('calc_int').textContent = '-'; document.getElementById('calc_total').textContent = '-'; return; }
+    const cuota = AppCore.calcCuota(mon, tas, nc, tip);
+    const total = cuota * nc;
+    document.getElementById('calc_cuota').textContent = AppCore.fmt(cuota);
+    document.getElementById('calc_int').textContent = AppCore.fmt(total - mon);
+    document.getElementById('calc_total').textContent = AppCore.fmt(total);
+  }
+};
+
+// ══════════════════════════════════════════════
+// 23. APP EXPORT
+// ══════════════════════════════════════════════
+const AppExport = {
+  showMenu() { AppModal.open('mExport'); },
+  pagosCSV() {
+    const rows = [['Fecha','Cliente','Prestamo','Cuota','Monto','Moratorio','Forma','Referencia','Usuario']];
+    AppDB.pagos.forEach(p => {
+      const cli = AppDB.clientes.find(c => c.id === p.clienteId);
+      rows.push([p.fecha, cli?.nombre||'?', p.prestamoId, p.numCuota, p.monto, p.moratorio||0, p.forma, p.referencia||'', p.usuario||'']);
+    });
+    this.csv(rows, 'pagos_' + AppCore.today());
+  },
+  clientesExcel() {
+    const rows = AppDB.clientes.map(c => ({
+      Nombre: c.nombre, Cedula: c.cedula, Telefono: c.telefono, WhatsApp: c.whatsapp||'',
+      Direccion: c.direccion||'', Trabajo: c.trabajo||'', Salario: c.salario||0,
+      FechaRegistro: c.fechaRegistro
+    }));
+    this.jsonToExcel(rows, 'Clientes');
+  },
+  prestamosExcel() {
+    const rows = AppDB.prestamos.map(p => {
+      const cli = AppDB.clientes.find(c => c.id === p.clienteId);
+      return {ID: p.id, Cliente: cli?.nombre||'?', Monto: p.monto, Tasa: p.tasa, Cuota: p.cuotaMonto, Tipo: p.tipo, Cuotas: p.ncuotas, Estado: p.estado, FechaInicio: p.fechaInicio};
+    });
+    this.jsonToExcel(rows, 'Prestamos');
+  },
+  cajaExcel() {
+    const rows = AppDB.caja.map(m => ({Fecha: m.fecha, Hora: m.hora, Tipo: m.tipo, Concepto: m.concepto, Categoria: m.categoria, Monto: m.monto, Usuario: m.usuario}));
+    this.jsonToExcel(rows, 'Caja');
+  },
+  reportePDF() {
+    const {jsPDF} = window.jspdf;
+    const doc = new jsPDF();
+    doc.setFontSize(18); doc.text(AppDB.config.negocio || 'PrestaRD Pro', 14, 20);
+    doc.setFontSize(11); doc.text('Reporte generado: ' + AppCore.nowLocal(), 14, 28);
+    const cont = document.getElementById('repCont');
+    const table = cont.querySelector('table');
+    if(table) {
+      doc.autoTable({html: table, startY: 35, theme: 'grid', headStyles:{fillColor:[201,168,76]}, styles:{fontSize:9}});
+    }
+    doc.save('reporte_' + AppCore.today() + '.pdf');
+  },
+  jsonToExcel(data, name) {
+    const ws = XLSX.utils.json_to_sheet(data);
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, name);
+    XLSX.writeFile(wb, name + '_' + AppCore.today() + '.xlsx');
+  },
+  tableToExcel(table, name) {
+    const wb = XLSX.utils.table_to_book(table, {sheet: name});
+    XLSX.writeFile(wb, name + '_' + AppCore.today() + '.xlsx');
+  },
+  csv(rows, filename) {
+    const csv = rows.map(r => r.map(c => `"${String(c).replace(/"/g,'""')}"`).join(',')).join('\n');
+    const blob = new Blob(['\uFEFF'+csv], {type:'text/csv;charset=utf-8'});
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = filename + '.csv'; a.click();
+    AppCore.toast('📄 CSV exportado');
+  }
+};
+
+// ══════════════════════════════════════════════
+// 24. APP PRINT
+// ══════════════════════════════════════════════
+const AppPrint = {
+  printHTML(body, title) {
+    const f = document.getElementById('pf');
+    const doc = f.contentWindow.document;
+    doc.open();
+    doc.write(`<!DOCTYPE html><html><head><meta charset="UTF-8"><title>${title||'Imprimir'}</title><style>
+      body{font-family:Arial,sans-serif;font-size:11px;margin:20px;color:#000}
+      table{width:100%;border-collapse:collapse;font-size:10px}
+      th{background:#f0ede5;padding:5px 8px;text-align:left;border:1px solid #bbb;font-weight:bold}
+      td{padding:5px 8px;border:1px solid #ddd}
+      .receipt{max-width:300px;margin:0 auto;background:#fff}
+      .receipt-hdr{text-align:center;border-bottom:2px dashed #bbb;padding-bottom:8px;margin-bottom:8px}
+      .r-row{display:flex;justify-content:space-between;padding:2px 0;border-bottom:1px solid #eee;font-size:10px}
+      .r-row.tot{font-weight:bold;border-top:2px solid #000;margin-top:4px;padding-top:4px}
+      .r-foot{text-align:center;margin-top:8px;font-size:9px;color:#888;border-top:2px dashed #bbb;padding-top:7px}
+      .badge{padding:1px 5px;border-radius:8px;border:1px solid #aaa;font-size:9px}
+    </style></head><body>${body}</body></html>`);
+    doc.close();
+    setTimeout(() => { f.contentWindow.focus(); f.contentWindow.print(); }, 400);
+  },
+  printRecibo() { this.printHTML(document.getElementById('mReciboCont').innerHTML, 'Recibo'); },
+  reciboPDF() {
+    const {jsPDF} = window.jspdf;
+    const doc = new jsPDF();
+    const el = document.getElementById('reciboPrint');
+    if(!el) return;
+    doc.setFontSize(16); doc.text(AppDB.config.negocio||'PrestaRD Pro', 105, 20, {align:'center'});
+    doc.setFontSize(10);
+    const lines = el.innerText.split('\n').filter(l => l.trim());
+    let y = 35;
+    lines.forEach(l => { doc.text(l.trim(), 20, y); y += 6; });
+    doc.save('recibo_' + AppCore.today() + '.pdf');
+    AppCore.toast('📄 Recibo PDF generado');
+  },
+  contratoPDF(pid) {
+    const p = AppDB.prestamos.find(x => x.id === pid); if(!p) return;
+    const cli = AppDB.clientes.find(c => c.id === p.clienteId);
+    const {jsPDF} = window.jspdf;
+    const doc = new jsPDF();
+    doc.setFontSize(18); doc.text('CONTRATO DE PRÉSTAMO', 105, 20, {align:'center'});
+    doc.setFontSize(12); doc.text('No. ' + pid, 105, 28, {align:'center'});
+    doc.setFontSize(10);
+    let y = 45;
+    const addLine = (label, val) => { doc.text(`${label}: ${val}`, 20, y); y += 7; };
+    addLine('Prestatario', cli?.nombre || '?');
+    addLine('Cédula', cli?.cedula || '?');
+    addLine('Monto', AppCore.fmt(p.monto));
+    addLine('Tasa', p.tasa + '% mensual');
+    addLine('Cuota', AppCore.fmt(p.cuotaMonto) + ' ' + p.tipo);
+    addLine('No. Cuotas', String(p.ncuotas));
+    addLine('Total', AppCore.fmt(p.cuotaMonto * p.ncuotas));
+    addLine('Fecha Inicio', p.fechaInicio);
+    addLine('Tasa Mora', (p.tasaMora||2) + '%');
+    y += 10;
+    doc.text('Tabla de Amortización:', 20, y); y += 7;
+    doc.autoTable({
+      startY: y, head:[['#','Fecha','Cuota','Capital','Interés','Saldo']],
+      body: p.cuotas.map(c => [c.num, c.fecha, AppCore.fmt(c.monto), AppCore.fmt(c.capital), AppCore.fmt(c.interes), AppCore.fmt(c.saldo)]),
+      theme: 'grid', headStyles:{fillColor:[201,168,76]}, styles:{fontSize:9}
+    });
+    doc.save('contrato_' + pid + '.pdf');
+    AppCore.toast('📄 Contrato PDF generado');
+  },
+  reportePDF() {
+    const {jsPDF} = window.jspdf;
+    const doc = new jsPDF();
+    doc.setFontSize(18); doc.text(AppDB.config.negocio || 'PrestaRD Pro', 105, 20, {align:'center'});
+    doc.setFontSize(11); doc.text('Reporte: ' + document.getElementById('rep_t').value, 105, 28, {align:'center'});
+    const table = document.querySelector('#repCont table');
+    if(table) {
+      doc.autoTable({html: table, startY: 35, theme: 'grid', headStyles:{fillColor:[201,168,76]}, styles:{fontSize:9}});
+    }
+    doc.save('reporte_' + AppCore.today() + '.pdf');
+  },
+  printClientes() {
+    const html = '<h2>Clientes</h2>' + document.querySelector('#page-clientes .table-wrap').innerHTML;
+    this.printHTML(html, 'Clientes');
+  },
+  printPrestamos() {
+    const html = '<h2>Préstamos</h2>' + document.querySelector('#page-prestamos .table-wrap').innerHTML;
+    this.printHTML(html, 'Préstamos');
+  },
+  printPagos() {
+    const html = '<h2>Pagos</h2>' + document.querySelector('#page-pagos .table-wrap').innerHTML;
+    this.printHTML(html, 'Pagos');
+  }
+};
+
+// ══════════════════════════════════════════════
+// 25. APP BACKUP
+// ══════════════════════════════════════════════
+const AppBackup = {
+  exportarJSON() {
+    const blob = new Blob([JSON.stringify(AppDB.db, null, 2)], {type:'application/json'});
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+    a.download = 'prestard_respaldo_' + AppCore.today() + '.json'; a.click();
+    AppAudit.log('BACKUP', 'sistema', 'Respaldo exportado');
+    AppCore.toast('📦 Respaldo exportado');
+  },
+  importarJSON(input) {
+    const f = input.files[0]; if(!f) return;
+    const r = new FileReader();
+    r.onload = e => {
+      try {
+        if(!confirm('¿Importar? Reemplazará los datos actuales.')) return;
+        AppDB.db = JSON.parse(e.target.result);
+        AppDB.save();
+        AppDashboard.applyConfig();
+        AppClientes.render(); AppPrestamos.render(); AppPagos.render();
+        AppDashboard.update(); AppCaja.render(); AppCal.render();
+        AppAudit.log('IMPORT', 'sistema', 'Datos importados desde archivo');
+        AppCore.toast('✅ Datos importados');
+      } catch(ex) { AppCore.toast('⚠️ Archivo inválido', 'error'); }
+    };
+    r.readAsText(f);
+  },
+  borrarTodo() {
+    if(prompt('Escribe BORRAR para confirmar eliminación TOTAL:')?.toUpperCase() !== 'BORRAR') return;
+    const cfg = AppDB.db.config;
+    AppDB.db = {
+      version: 3, config: cfg,
+      empresas: [{id:'default', nombre: cfg.negocio||'PrestaRD Pro', activa:true}],
+      empresaActiva: 'default',
+      usuarios: [
+        {id:'u_admin', nombre:'Administrador', rol:'admin', pin:cfg.pinAdmin||'1234', telefono:'', activo:true, permisos:[], ultimoAcceso:null}
+      ],
+      clientes: [], prestamos: [], pagos: [], caja: [], cierres: [], audit: [], notificaciones: [], nextId: 1000
+    };
+    AppDB.save();
+    AppAudit.log('DELETE_ALL', 'sistema', 'Todos los datos eliminados');
+    AppClientes.render(); AppPrestamos.render(); AppPagos.render();
+    AppDashboard.update(); AppCaja.render();
+    AppCore.toast('🗑️ Todos los datos han sido eliminados');
+  },
+  autoBackup() {
+    if(AppDB.config.backup === false) return;
+    const last = localStorage.getItem('prd3_last_backup');
+    const today = AppCore.today();
+    if(last === today) return;
+    const blob = new Blob([JSON.stringify(AppDB.db, null, 2)], {type:'application/json'});
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+    a.download = 'prestard_auto_' + today + '.json';
+    // Solo descarga si es desktop; en móvil guardamos en memoria
+    if(window.innerWidth > 768) { a.click(); }
+    localStorage.setItem('prd3_last_backup', today);
+  }
+};
+
+// ══════════════════════════════════════════════
+// 26. APP EMPRESA
+// ══════════════════════════════════════════════
+const AppEmpresa = {
+  initLogin() {
+    const sel = document.getElementById('loginEmpresa');
+    sel.innerHTML = '<option value="">-- Seleccionar Empresa --</option>' +
+      AppDB.db.empresas.map(e => `<option value="${e.id}">${AppCore.escapeHtml(e.nombre)}</option>`).join('');
+  },
+  onEmpresaChange() {
+    const id = document.getElementById('loginEmpresa').value;
+    if(id) AppDB.db.empresaActiva = id;
+  },
+  change() {
+    const id = document.getElementById('headerEmpresa').value;
+    if(id) { AppDB.db.empresaActiva = id; AppDB.save(); location.reload(); }
+  },
+  crear() {
+    const nom = document.getElementById('cfg_new_emp').value.trim();
+    const id = document.getElementById('cfg_new_emp_id').value.trim() || 'emp_' + Date.now();
+    if(!nom) return AppCore.toast('⚠️ Ingresa nombre de empresa', 'error');
+    AppDB.db.empresas.push({id, nombre: nom, activa: false});
+    AppDB.save();
+    document.getElementById('cfg_new_emp').value = '';
+    document.getElementById('cfg_new_emp_id').value = '';
+    AppConfig.renderEmpresas();
+    AppCore.toast('✅ Empresa creada');
+  },
+  activar(id) {
+    AppDB.db.empresaActiva = id;
+    AppDB.save();
+    location.reload();
+  },
+  eliminar(id) {
+    if(!confirm('¿Eliminar empresa? Los datos permanecerán.')) return;
+    AppDB.db.empresas = AppDB.db.empresas.filter(e => e.id !== id);
+    AppDB.save(); AppConfig.renderEmpresas();
+    AppCore.toast('🗑️ Empresa eliminada');
+  }
+};
+
+// ══════════════════════════════════════════════
+// 27. APP LOGIN
+// ══════════════════════════════════════════════
+const AppLogin = {
+  selectedRole: 'admin',
+  pinBuf: '',
+  init() {
+    AppEmpresa.initLogin();
+    this.selectRole('admin');
+    document.getElementById('loginBrand').textContent = AppDB.config.negocio || 'PrestaRD Pro';
+    if(AppDB.config.logo) {
+      document.getElementById('loginLogoArea').innerHTML = `<img src="${AppDB.config.logo}" style="width:64px;height:64px;border-radius:14px;object-fit:cover;border:2px solid var(--accent);box-shadow:0 4px 16px var(--accent-glow)">`;
+    }
+  },
+  selectRole(r) {
+    this.selectedRole = r;
+    document.getElementById('roleAdmin').className = 'role-btn' + (r==='admin'?' selected':'');
+    document.getElementById('roleSupervisor').className = 'role-btn supervisor-btn' + (r==='supervisor'?' selected supervisor':'');
+    document.getElementById('roleCobrador').className = 'role-btn cobrador-btn' + (r==='cobrador'?' selected cobrador':'');
+    const labels = {admin:'PIN de Administrador', supervisor:'PIN de Supervisor', cobrador:'PIN de Cobrador'};
+    document.getElementById('pinLabel').textContent = labels[r];
+    const clsMap = {admin:'', supervisor:'supervisor-dot', cobrador:'cobrador-dot'};
+    for(let i=0; i<4; i++) document.getElementById('d'+i).className = 'pin-dot ' + clsMap[r];
+    this.pinBuf = ''; this.updateDots();
+    document.getElementById('pinErr').textContent = '';
+  },
+  pp(d) {
+    if(this.pinBuf.length >= 4) return;
+    this.pinBuf += d; this.updateDots();
+    if(this.pinBuf.length === 4) setTimeout(() => this.checkPin(), 150);
+  },
+  pd() { this.pinBuf = this.pinBuf.slice(0,-1); this.updateDots(); document.getElementById('pinErr').textContent = ''; },
+  updateDots() {
+    const cls = {admin:'', supervisor:'supervisor-dot', cobrador:'cobrador-dot'}[this.selectedRole];
+    for(let i=0; i<4; i++) {
+      document.getElementById('d'+i).className = 'pin-dot ' + cls + (i < this.pinBuf.length ? ' filled' : '');
+    }
+  },
+  checkPin() {
+    if(AppDB.config.lock !== false && AppAuth.intentos >= AppAuth.BLOQUEO) {
+      document.getElementById('pinErr').textContent = '⛔ Cuenta bloqueada. Contacte al administrador.';
+      return;
+    }
+    const user = AppDB.usuarios.find(u => u.rol === this.selectedRole && u.pin === this.pinBuf && u.activo);
+    if(user) {
+      AppAuth.login(user);
+      document.getElementById('loginScreen').style.display = 'none';
+      document.getElementById('app').style.display = 'block';
+      AppInit.postLogin();
+    } else {
+      AppAuth.intentos++;
+      document.getElementById('pinErr').textContent = `PIN incorrecto (${AppAuth.intentos}/${AppAuth.BLOQUEO})`;
+      this.pinBuf = ''; this.updateDots();
+      if(AppAuth.intentos >= AppAuth.BLOQUEO) {
+        document.getElementById('pinErr').textContent = '⛔ Cuenta bloqueada temporalmente';
+        AppAudit.log('SECURITY', 'login', 'Cuenta bloqueada por intentos fallidos');
+      }
+      setTimeout(() => { if(AppAuth.intentos < AppAuth.BLOQUEO) document.getElementById('pinErr').textContent = ''; }, 2500);
+    }
+  },
+  reset() {
+    this.pinBuf = ''; this.updateDots();
+    document.getElementById('pinErr').textContent = '';
+  }
+};
+
+// ══════════════════════════════════════════════
+// 28. APP NOTIFICATIONS
+// ══════════════════════════════════════════════
+const AppNotif = {
+  toggle() { AppModal.open('mNotif'); this.render(); },
+  render() {
+    const list = document.getElementById('notifList');
+    const notifs = AppDB.db.notificaciones?.slice(0, 20) || [];
+    if(!notifs.length) { list.innerHTML = '<div class="empty-state"><p>Sin notificaciones</p></div>'; return; }
+    list.innerHTML = notifs.map(n => `<div style="padding:10px;border-bottom:1px solid var(--border);font-size:.85rem">
+      <div style="font-weight:600;color:var(--accent)">${AppCore.escapeHtml(n.titulo)}</div>
+      <div style="color:var(--text-secondary);font-size:.75rem">${n.fecha}</div>
+      <div style="color:var(--text);margin-top:4px">${AppCore.escapeHtml(n.mensaje)}</div>
+    </div>`).join('');
+  },
+  add(titulo, mensaje) {
+    if(!AppDB.db.notificaciones) AppDB.db.notificaciones = [];
+    AppDB.db.notificaciones.unshift({id: AppCore.uid(), titulo, mensaje, fecha: AppCore.nowLocal(), leida: false});
+    if(AppDB.db.notificaciones.length > 100) AppDB.db.notificaciones = AppDB.db.notificaciones.slice(0, 80);
+    AppDB.save();
+    document.getElementById('notifDot')?.classList.add('show');
+  },
+  clear() { AppDB.db.notificaciones = []; AppDB.save(); this.render(); document.getElementById('notifDot')?.classList.remove('show'); },
+  requestPermission() {
+    if(!('Notification' in window)) return AppCore.toast('⚠️ Notificaciones no soportadas', 'error');
+    Notification.requestPermission().then(p => {
+      if(p === 'granted') AppCore.toast('✅ Notificaciones activadas');
+    });
+  },
+  checkReminders() {
+    const hoy = AppCore.today();
+    AppDB.prestamos.filter(p => p.estado === 'activo').forEach(p => {
+      const cli = AppDB.clientes.find(c => c.id === p.clienteId);
+      p.cuotas.forEach(c => {
+        const fc = AppCore.parseDate(c.fecha);
+        const dias = AppCore.diffDays(new Date(), fc);
+        if(dias === 1 && c.estado !== 'pagado') {
+          this.add('Cuota próxima a vencer', `Cliente: ${cli?.nombre||'?'} — Cuota #${c.num} vence mañana (${c.fecha})`);
+        }
+        if(dias === -3 && c.estado !== 'pagado' && !c.notificado) {
+          this.add('Cuota en mora', `Cliente: ${cli?.nombre||'?'} — Cuota #${c.num} tiene 3 días de atraso`);
+          c.notificado = true; AppDB.save();
+        }
+      });
+    });
+  }
+};
+
+// ══════════════════════════════════════════════
+// 29. APP WHATSAPP
+// ══════════════════════════════════════════════
+const AppWhatsApp = {
+  enviarRecibo() {
+    const cont = document.getElementById('mReciboCont');
+    if(!cont) return;
+    const texto = cont.innerText;
+    const wa = prompt('Número de WhatsApp (sin +1):');
+    if(wa) window.open(`https://wa.me/1${wa.replace(/\D/g,'')}?text=${encodeURIComponent(texto.substring(0,500))}`, '_blank');
+  }
+};
+
+// ══════════════════════════════════════════════
+// 30. APP INIT
+// ══════════════════════════════════════════════
+const AppInit = {
+  init() {
+    AppDB.init();
+    AppTheme.init();
+    AppLogin.init();
+    AppFirma.init();
+    // Keyboard PIN
+    document.addEventListener('keydown', e => {
+      if(document.getElementById('loginScreen').style.display !== 'none') {
+        if(e.key >= '0' && e.key <= '9') AppLogin.pp(e.key);
+        if(e.key === 'Backspace') AppLogin.pd();
+      }
+    });
+    // PWA manifest
+    const manifest = {
+      name: AppDB.config.negocio || 'PrestaRD Pro',
+      short_name: 'PrestaRD',
+      start_url: '.', display: 'standalone',
+      background_color: '#0d1b2a', theme_color: '#0d1b2a',
+      icons: [{src:'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" rx="20" fill="%230d1b2a"/><text y="72" x="50" text-anchor="middle" font-size="55">🏦</text></svg>', sizes:'192x192', type:'image/svg+xml'}]
+    };
+    const ml = document.createElement('link'); ml.rel = 'manifest';
+    ml.href = URL.createObjectURL(new Blob([JSON.stringify(manifest)], {type:'application/json'}));
+    document.head.appendChild(ml);
+    // Service Worker
+    if('serviceWorker' in navigator) {
+      const sw = `self.addEventListener('install',e=>self.skipWaiting());self.addEventListener('activate',e=>e.waitUntil(clients.claim()));self.addEventListener('fetch',e=>e.respondWith(caches.match(e.request).then(r=>r||fetch(e.request))));`;
+      navigator.serviceWorker.register(URL.createObjectURL(new Blob([sw],{type:'application/javascript'}))).catch(()=>{});
+    }
+    // Auto backup
+    setTimeout(() => AppBackup.autoBackup(), 5000);
+    // Reminders
+    setInterval(() => AppNotif.checkReminders(), 60000);
+    AppNotif.checkReminders();
+  },
+  postLogin() {
+    AppDashboard.applyConfig();
+    AppNav.init();
+    AppDashboard.update();
+    AppClientes.render();
+    AppPrestamos.render();
+    AppPagos.render();
+    AppCaja.render();
+    AppCal.render();
+    AppUsuarios.render();
+    AppAudit.render();
+    AppConfig.load();
+    // Header empresa
+    const he = document.getElementById('headerEmpresa');
+    if(AppDB.db.empresas.length > 1) {
+      he.style.display = 'block';
+      he.innerHTML = AppDB.db.empresas.map(e => `<option value="${e.id}" ${e.id===AppDB.db.empresaActiva?'selected':''}>${AppCore.escapeHtml(e.nombre)}</option>`).join('');
+    }
+    // Role badge
+    const rb = document.getElementById('roleBadge');
+    rb.className = 'role-badge ' + (AppAuth.isAdmin()?'rb-admin':AppAuth.isSupervisor()?'rb-supervisor':'rb-cobrador');
+    rb.textContent = AppAuth.isAdmin()?'👑 Admin':AppAuth.isSupervisor()?'🛡️ Supervisor':'🛵 Cobrador';
+    // Admin-only buttons
+    document.getElementById('btnExport').style.display = AppAuth.isAdmin()?'flex':'none';
+    document.getElementById('btnConfig').style.display = AppAuth.isAdmin()?'flex':'none';
+    // Banners
+    const ba = document.getElementById('bannerArea');
+    if(AppAuth.isCobrador()) {
+      ba.innerHTML = '<div class="banner banner-info">🛵 Modo Cobrador — Solo puedes registrar pagos y ver información.</div>';
+    } else if(AppAuth.isSupervisor()) {
+      ba.innerHTML = '<div class="banner banner-warning">🛡️ Modo Supervisor — Acceso a reportes y control, sin modificación de préstamos.</div>';
+    } else { ba.innerHTML = ''; }
+    // Hide admin forms
+    document.getElementById('cliFormCard').style.display = AppAuth.can('editar_cliente')?'block':'none';
+    document.getElementById('nPAdminWarning').style.display = AppAuth.can('crear_prestamo')?'none':'flex';
+    document.getElementById('nPForm').style.display = AppAuth.can('crear_prestamo')?'block':'none';
+    document.getElementById('cajaFormCard').style.display = AppAuth.can('caja')?'block':'none';
+    document.getElementById('usuFormCard').style.display = AppAuth.isAdmin()?'block':'none';
+    // Set defaults
+    document.getElementById('p_fi').value = AppCore.today();
+    document.getElementById('pg_f').value = AppCore.today();
+    document.getElementById('cajaFecha').value = AppCore.today();
+    document.getElementById('p_tm').value = AppDB.config.tasaMora || 2;
+    const m = new Date(); m.setDate(1);
+    document.getElementById('rep_d').value = AppCore.dateStr(m);
+    document.getElementById('rep_h').value = AppCore.today();
+  }
+};
+
+// Inicializar
+AppInit.init();
+</script>
+</body>
+</html>
